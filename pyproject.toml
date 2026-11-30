@@ -5,14 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "metashade"
 dynamic = ["version"]
-description = "An experimental Python-based GPU shading embedded domain-specific language (EDSL)"
+description = "A Python-based shading embedded domain-specific language (EDSL) for HLSL, GLSL, OSL and MaterialX"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {file = "LICENSE"}
 authors = [
     {name = "Pavlo Penenko", email = "pavlo.penenko@gmail.com"}
 ]
-keywords = ["shader", "HLSL", "GLSL", "GPU", "graphics", "EDSL"]
+keywords = ["shader", "HLSL", "GLSL", "OSL", "MaterialX", "GPU", "graphics", "EDSL"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

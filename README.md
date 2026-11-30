@@ -1,15 +1,36 @@
 # Metashade
 ## What is Metashade?
-Metashade is an experimental Python-based GPU shading embedded domain-specific language (EDSL).
-When a Metashade script executes, it generates code in a target shading language.
-Currently, limited but useful subsets of HLSL and GLSL are supported, and more targets are possible in the future.
+Metashade is a Python-based shading embedded domain-specific language (EDSL).
+When a Metashade script executes, it generates code in a target shading language:
 
-To see Metashade in action, check out the glTF demo at https://github.com/metashade/metashade-glTFSample or the [tests](https://github.com/metashade/metashade/tree/main/tests) which are run by CI:
+* HLSL (Shader Model 6): vertex and pixel shaders;
+* GLSL: fragment shaders;
+* [OSL](https://github.com/AcademySoftwareFoundation/OpenShadingLanguage): shaders.
+
+On every target, Metashade generates functions that can be shared between shaders and reused across targets.
+
+Metashade also generates [MaterialX](https://materialx.org/) node implementations in GLSL and OSL, so the same Python code can extend MaterialX for both real-time and offline renderers.
+See the [`metashade.mtlx` package](https://github.com/metashade/metashade/tree/main/metashade/mtlx) and the [mtlx tests](https://github.com/metashade/metashade/tree/main/tests/mtlx).
+Reusable shading functions, such as physically based BSDF terms and procedural patterns, live in the [`metashade.std` package](https://github.com/metashade/metashade/tree/main/metashade/std).
+
+To see Metashade in action, check out the [glTF demo](https://github.com/metashade/metashade-glTFSample) or the [tests](https://github.com/metashade/metashade/tree/main/tests), which are run by CI:
 [![GitHub Actions CI](https://github.com/metashade/metashade/actions/workflows/python-package.yml/badge.svg)](https://github.com/metashade/metashade/actions/workflows/python-package.yml)
 
-There's also a prototype [MaterialX](https://materialx.org/) integration that allows Metashade to generate MaterialX node implementations. See the [`metashade.mtlx` package](https://github.com/metashade/metashade/tree/main/metashade/mtlx) and the [mtlx tests](https://github.com/metashade/metashade/tree/main/tests/mtlx) for examples.
+For a detailed discussion of the motivation for Metashade and its design, see the [PyCon DE & PyData 2026 presentation](https://metashade.dev/metashade-pyconde-pydata-2026/) ([video](https://youtu.be/6yQmEvqMDCQ)) or the earlier [presentation](https://youtu.be/yC8VMLXYs5U?si=d_n3ngHr1IZIQ8ZH) from Academy Software Foundation Open Source Days 2024 ([slides](https://docs.google.com/presentation/d/e/2PACX-1vQtYIwXIkMnVC6TzWTKPAtZIA6_xeUCQc8Mvyziu0qy7HDUduz_onsJ5TabxTuuVQ/pub?start=false&loop=false&delayms=3000)).
 
-For a detailed discussion of the motivation for Metashade and its design, please see the [presentation on Google Slides](https://docs.google.com/presentation/d/e/2PACX-1vQtYIwXIkMnVC6TzWTKPAtZIA6_xeUCQc8Mvyziu0qy7HDUduz_onsJ5TabxTuuVQ/pub?start=false&loop=false&delayms=3000) or [watch this presentation](https://youtu.be/yC8VMLXYs5U?si=d_n3ngHr1IZIQ8ZH) from Academy Software Foundation Open Source Days 2024.
+## Installation
+
+```
+pip install metashade
+```
+
+MaterialX support needs the `mtlx` extra:
+
+```
+pip install metashade[mtlx]
+```
+
+Metashade supports Python 3.9 and newer.
 
 ## Rationale
 
@@ -90,6 +111,7 @@ This offers the following benefits:
 * The whole stack is debuggable by the application programmer.
 * Codegen can interact with the outside world (file system or user input). E.g. the [glTF demo](https://github.com/metashade/metashade-glTFSample) loads glTF assets and generates shaders based on their contents.
 * Codegen can integrate with arbitrary Python code. E.g. the [glTF demo](https://github.com/metashade/metashade-glTFSample) uses the third-party [pygltflib](https://pypi.org/project/pygltflib/) to parse glTF assets.
+<!-- PyMaterialX -->
 * It's easy to build abstractions on top of basic codegen.
 
 ### Creating a generator
@@ -98,8 +120,8 @@ Before Metashade can generate anything, a generator object has to be created for
 language profile, with an output file (or a file-like stream object) passed as a constructor argument, e.g.
 
 ```Python
-from metashade.hlsl.sm6 import ps_6_0
-from metashade.glsl import frag
+from metashade.targets.hlsl.sm6 import ps_6_0
+from metashade.targets.glsl import frag
 
 def generate(sh):
     # Polymorphic shader code for multiple targets
@@ -116,7 +138,7 @@ with open('fs.glsl', 'w') as frag_file:
 
 Note that, by convention, the generator object is always named `sh` (for "shader").
 This helps Metashade code be polymorphic with regard to different target profiles.
-E.g. code with the same logic can be generated for an HLSL pixel shader and a GLSL compute shader.
+E.g. code with the same logic can be generated for an HLSL pixel shader and an OSL shader.
 
 ### Generating C-like scopes and local variables
 
