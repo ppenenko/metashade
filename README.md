@@ -1,36 +1,29 @@
 # Metashade
 ## What is Metashade?
 Metashade is a Python-based shading embedded domain-specific language (EDSL).
-When a Metashade script executes, it generates code in a target shading language:
+When a Metashade script executes, it generates code in a target shading language.
+Currently, Metashade can generate HLSL, GLSL and OSL.
+Coverage is driven by practical use cases rather than language completeness; see the [tests](https://github.com/metashade/metashade/tree/main/tests) for what each target supports today.
 
-* HLSL (Shader Model 6): vertex and pixel shaders;
-* GLSL: fragment shaders;
-* [OSL](https://github.com/AcademySoftwareFoundation/OpenShadingLanguage): shaders.
+For a detailed discussion of the motivation for Metashade and its design, see the PyCon DE & PyData 2026 presentation ([video](https://youtu.be/6yQmEvqMDCQ) | [slides](https://metashade.dev/metashade-pyconde-pydata-2026/)) or the earlier talk at Academy Software Foundation Open Source Days 2024 ([video](https://youtu.be/yC8VMLXYs5U) | [slides](https://docs.google.com/presentation/d/e/2PACX-1vQtYIwXIkMnVC6TzWTKPAtZIA6_xeUCQc8Mvyziu0qy7HDUduz_onsJ5TabxTuuVQ/pub?start=false&loop=false&delayms=3000)).
 
-On every target, Metashade generates functions that can be shared between shaders and reused across targets.
+## Renderer support
+
+Metashade is not a renderer. Instead, it is designed to generate shaders that are easy to integrate into existing renderers.
+
+A minimalistic [glTF demo](https://github.com/metashade/metashade-glTFSample) rasterizer served as the first test bed for Metashade.
+
+Currently, 
 
 Metashade also generates [MaterialX](https://materialx.org/) node implementations in GLSL and OSL, so the same Python code can extend MaterialX for both real-time and offline renderers.
 See the [`metashade.mtlx` package](https://github.com/metashade/metashade/tree/main/metashade/mtlx) and the [mtlx tests](https://github.com/metashade/metashade/tree/main/tests/mtlx).
 Reusable shading functions, such as physically based BSDF terms and procedural patterns, live in the [`metashade.std` package](https://github.com/metashade/metashade/tree/main/metashade/std).
-
-To see Metashade in action, check out the [glTF demo](https://github.com/metashade/metashade-glTFSample) or the [tests](https://github.com/metashade/metashade/tree/main/tests), which are run by CI:
-[![GitHub Actions CI](https://github.com/metashade/metashade/actions/workflows/python-package.yml/badge.svg)](https://github.com/metashade/metashade/actions/workflows/python-package.yml)
-
-For a detailed discussion of the motivation for Metashade and its design, see the [PyCon DE & PyData 2026 presentation](https://metashade.dev/metashade-pyconde-pydata-2026/) ([video](https://youtu.be/6yQmEvqMDCQ)) or the earlier [presentation](https://youtu.be/yC8VMLXYs5U?si=d_n3ngHr1IZIQ8ZH) from Academy Software Foundation Open Source Days 2024 ([slides](https://docs.google.com/presentation/d/e/2PACX-1vQtYIwXIkMnVC6TzWTKPAtZIA6_xeUCQc8Mvyziu0qy7HDUduz_onsJ5TabxTuuVQ/pub?start=false&loop=false&delayms=3000)).
 
 ## Installation
 
 ```
 pip install metashade
 ```
-
-MaterialX support needs the `mtlx` extra:
-
-```
-pip install metashade[mtlx]
-```
-
-Metashade supports Python 3.9 and newer.
 
 ## Rationale
 
