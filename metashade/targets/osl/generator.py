@@ -30,3 +30,27 @@ class Generator(clike.Generator):
         return context.ShaderDecl(self, name)
 
     entry_point = shader
+
+    def hashnoise(self, *args, return_type=None):
+        """Emit a call to OSL's built-in ``hashnoise(...)`` function.
+
+        OSL overloads ``hashnoise`` by return type (``float``, ``color``,
+        ``vector``, ``point``, ``normal``), so an explicit cast prefix is
+        emitted to disambiguate polymorphic expressions.  3D ``vector``
+        arguments (``Float3``) are converted with ``point(...)`` to match
+        OSL's ``hashnoise(point)`` signature.
+        """
+        dtype_factory = self.Float if return_type is None else return_type
+        dtype_cls = dtype_factory._get_dtype()
+        formatted_args = [
+            f'point({arg})'
+            if isinstance(arg, dtypes.Float3) and not isinstance(arg, dtypes.Point3f)
+            else str(arg)
+            for arg in args
+        ]
+        arg_str = ', '.join(formatted_args)
+        type_name = dtype_cls._get_target_type_name()
+        return self._instantiate_dtype(
+            dtype_cls,
+            f'({type_name})hashnoise({arg_str})'
+        )

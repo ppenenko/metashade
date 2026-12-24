@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <implementation name="IM_hashnoise2d_float_genosl" nodedef="ND_hashnoise2d_float" target="genosl" file="test_hashnoise_genosl_impl.osl" function="mx_hashnoise2d_float" doc="2D uncorrelated hash noise in [0, 1], matching OSL's hashnoise(x, y)." />
+  <implementation name="IM_hashnoise3d_float_genosl" nodedef="ND_hashnoise3d_float" target="genosl" file="test_hashnoise_genosl_impl.osl" function="mx_hashnoise3d_float" doc="3D uncorrelated hash noise in [0, 1], matching OSL's hashnoise(point)." />
+</materialx>
