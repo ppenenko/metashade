@@ -334,6 +334,15 @@ class Else(_FlowControlStatement):
         self._sh._emit('else\n')
 
 
+class While(_FlowControlStatement):
+    def __init__(self, sh, condition):
+        super().__init__(sh)
+        self._condition = condition
+
+    def _emit_statement(self):
+        self._sh._emit(f'while ({self._condition})\n')
+
+
 class For(_FlowControlStatement):
     def __init__(self, sh, **kwargs):
         super().__init__(sh)

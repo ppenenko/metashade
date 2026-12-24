@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <implementation name="IM_gabor2d_float_genosl" nodedef="ND_gabor2d_float" target="genosl" file="test_gabor_genosl_impl.osl" function="mx_gabor2d_float" doc="2D Gabor noise matching OSL's unfiltered noise(&quot;gabor&quot;, x, y, ...)." />
+  <implementation name="IM_gabor3d_float_genosl" nodedef="ND_gabor3d_float" target="genosl" file="test_gabor_genosl_impl.osl" function="mx_gabor3d_float" doc="3D Gabor noise matching OSL's unfiltered noise(&quot;gabor&quot;, point, ...)." />
+</materialx>

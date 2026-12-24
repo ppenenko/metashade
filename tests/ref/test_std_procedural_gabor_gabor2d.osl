@@ -1,0 +1,24 @@
+struct Float2
+{
+	float x;
+	float y;
+};
+
+// 2D Gabor noise matching OSL's unfiltered noise("gabor", x, y, ...).
+// 
+// Args:
+// texcoord: 2D input coordinates
+// anisotropic: 0 for isotropic, 1 for anisotropic, 2 for hybrid
+// direction: Anisotropy direction vector
+// bandwidth: Spectral bandwidth in octaves (clamped to [0.01, 100])
+// impulses: Average impulses per kernel (clamped to [1, 32])
+//
+float gabor2d(Float2 texcoord, int anisotropic, vector direction, float bandwidth, float impulses)
+{
+	return (float)noise("gabor", texcoord.x, texcoord.y, "anisotropic", anisotropic, "direction", direction, "bandwidth", bandwidth, "impulses", impulses, "do_filter", 0);
+}
+
+shader main()
+{
+}
+

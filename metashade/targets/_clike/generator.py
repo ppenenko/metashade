@@ -74,6 +74,9 @@ class Generator(base.Generator):
     def for_(self, **kwargs):
         return context.For(self, **kwargs)
 
+    def while_(self, condition):
+        return context.While(self, condition)
+
     def block(self):
         """Bare ``{ ... }`` block for narrowing variable lifetimes."""
         return context._Block(self)

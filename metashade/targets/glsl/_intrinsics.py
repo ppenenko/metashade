@@ -77,3 +77,28 @@ class FloatIntrinsicsMixin:
         return self._sh._instantiate_dtype(
             self.__class__, f'radians({self})'
         )
+
+    def exp(self):
+        return self._sh._instantiate_dtype(
+            self.__class__, f'exp({self})'
+        )
+
+    def exp2(self):
+        return self._sh._instantiate_dtype(
+            self.__class__, f'exp2({self})'
+        )
+
+    def log(self):
+        return self._sh._instantiate_dtype(
+            self.__class__, f'log({self})'
+        )
+
+    def max(self, b):
+        return self._sh._instantiate_dtype(
+            self.__class__, f'max({self}, {b})'
+        )
+
+    def min(self, b):
+        return self._sh._instantiate_dtype(
+            self.__class__, f'min({self}, {b})'
+        )

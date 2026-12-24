@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_gabor2d_float" node="gabor2d" doc="2D Gabor noise matching OSL's unfiltered noise(&quot;gabor&quot;, x, y, ...)." nodegroup="procedural2d">
+    <input name="texcoord" type="vector2" doc="Input parameter texcoord" defaultgeomprop="UV0" />
+    <input name="anisotropic" type="integer" doc="Input parameter anisotropic" value="0" />
+    <input name="direction" type="vector3" doc="Input parameter direction" value="1.0, 0.0, 0.0" />
+    <input name="bandwidth" type="float" doc="Input parameter bandwidth" value="1.0" />
+    <input name="impulses" type="float" doc="Input parameter impulses" value="16.0" />
+    <output name="out" type="float" doc="2D Gabor noise matching OSL's unfiltered noise(&quot;gabor&quot;, x, y, ...)." />
+  </nodedef>
+  <nodedef name="ND_gabor3d_float" node="gabor3d" doc="3D Gabor noise matching OSL's unfiltered noise(&quot;gabor&quot;, point, ...)." nodegroup="procedural3d">
+    <input name="position" type="vector3" doc="Input parameter position" defaultgeomprop="Pobject" />
+    <input name="anisotropic" type="integer" doc="Input parameter anisotropic" value="0" />
+    <input name="direction" type="vector3" doc="Input parameter direction" value="1.0, 0.0, 0.0" />
+    <input name="bandwidth" type="float" doc="Input parameter bandwidth" value="1.0" />
+    <input name="impulses" type="float" doc="Input parameter impulses" value="16.0" />
+    <output name="out" type="float" doc="3D Gabor noise matching OSL's unfiltered noise(&quot;gabor&quot;, point, ...)." />
+  </nodedef>
+</materialx>

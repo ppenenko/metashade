@@ -1,0 +1,18 @@
+// 3D Gabor noise matching OSL's unfiltered noise("gabor", point, ...).
+// 
+// Args:
+// position: 3D input position
+// anisotropic: 0 for isotropic, 1 for anisotropic, 2 for hybrid
+// direction: Anisotropy direction vector
+// bandwidth: Spectral bandwidth in octaves (clamped to [0.01, 100])
+// impulses: Average impulses per kernel (clamped to [1, 32])
+//
+float gabor3d(vector position, int anisotropic, vector direction, float bandwidth, float impulses)
+{
+	return (float)noise("gabor", point(position), "anisotropic", anisotropic, "direction", direction, "bandwidth", bandwidth, "impulses", impulses, "do_filter", 0);
+}
+
+shader main()
+{
+}
+
