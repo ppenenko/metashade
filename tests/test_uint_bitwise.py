@@ -77,8 +77,8 @@ class TestUIntAndBitwise:
                 sh.x <<= 2
                 sh.x >>= 1
                 sh.y = ~sh.x
-                sh.z = sh.f.to_int() + sh.y
-                sh.return_(sh.z.to_float())
+                sh.z = sh.f.static_cast(sh.Int) + sh.y
+                sh.return_(sh.z.static_cast(sh.Float))
 
     @ctx_cls_hg
     def test_casts_and_bitcasts(self, ctx_cls):
@@ -89,52 +89,131 @@ class TestUIntAndBitwise:
                 f3=sh.Float3,
                 f4=sh.Float4,
                 i=sh.Int,
+                i2=sh.Int2,
                 u=sh.UInt,
             ):
-                # Numeric scalar casts
-                sh.fu = sh.u.to_float()
-                sh.fi = sh.i.to_float()
-                sh.ui = sh.i.to_uint()
-                sh.uf = sh.f.to_uint()
-                sh.iu = sh.u.to_int()
-                sh.if_val = sh.f.to_int()
+                # Numeric scalar static_cast
+                sh.fu = sh.u.static_cast(sh.Float)
+                sh.fi = sh.i.static_cast(sh.Float)
+                sh.ui = sh.i.static_cast(sh.UInt)
+                sh.uf = sh.f.static_cast(sh.UInt)
+                sh.iu = sh.u.static_cast(sh.Int)
+                sh.if_val = sh.f.static_cast(sh.Int)
 
-                # Scalar float <-> uint bitcasts
-                sh.bits = sh.f.bitcast_to_uint()
-                sh.f_roundtrip = sh.bits.bitcast_to_float()
+                # Vector numeric static_cast
+                sh.f2_from_i2 = sh.i2.static_cast(sh.Float2)
 
-                # Vector float <-> uint bitcasts
-                sh.u2 = sh.f2.bitcast_to_uint()
-                sh.f2_rt = sh.u2.bitcast_to_float()
-                sh.u3 = sh.f3.bitcast_to_uint()
-                sh.f3_rt = sh.u3.bitcast_to_float()
-                sh.u4 = sh.f4.bitcast_to_uint()
-                sh.f4_rt = sh.u4.bitcast_to_float()
+                # Scalar bit_cast across all 6 ordered pairs of Float/Int/UInt
+                sh.f_to_u = sh.f.bit_cast(sh.UInt)
+                sh.f_to_i = sh.f.bit_cast(sh.Int)
+                sh.u_to_f = sh.f_to_u.bit_cast(sh.Float)
+                sh.i_to_f = sh.f_to_i.bit_cast(sh.Float)
+                sh.i_to_u = sh.i.bit_cast(sh.UInt)
+                sh.u_to_i = sh.u.bit_cast(sh.Int)
+
+                # Vector bit_cast
+                sh.u2 = sh.f2.bit_cast(sh.UInt2)
+                sh.f2_rt = sh.u2.bit_cast(sh.Float2)
+                sh.i2_from_u2 = sh.u2.bit_cast(sh.Int2)
+                sh.u2_from_i2 = sh.i2_from_u2.bit_cast(sh.UInt2)
+                sh.u3 = sh.f3.bit_cast(sh.UInt3)
+                sh.f3_rt = sh.u3.bit_cast(sh.Float3)
+                sh.i4 = sh.f4.bit_cast(sh.Int4)
+                sh.f4_rt = sh.i4.bit_cast(sh.Float4)
 
                 sh.return_(
-                    sh.fu + sh.fi + sh.ui.to_float() + sh.uf.to_float()
-                    + sh.iu.to_float() + sh.if_val.to_float()
-                    + sh.f_roundtrip + sh.f2_rt.x + sh.f3_rt.y + sh.f4_rt.z
+                    sh.fu + sh.fi
+                    + sh.ui.static_cast(sh.Float)
+                    + sh.uf.static_cast(sh.Float)
+                    + sh.iu.static_cast(sh.Float)
+                    + sh.if_val.static_cast(sh.Float)
+                    + sh.f2_from_i2.x
+                    + sh.u_to_f + sh.i_to_f
+                    + sh.i_to_u.static_cast(sh.Float)
+                    + sh.u_to_i.static_cast(sh.Float)
+                    + sh.f2_rt.x + sh.u2_from_i2.y.static_cast(sh.Float)
+                    + sh.f3_rt.y + sh.f4_rt.z
                 )
 
     @pytest.mark.parametrize(
-        'ctx_cls, expected_f2u, expected_u2f',
+        'ctx_cls, expected',
         [
-            (GlslTestContext, 'floatBitsToUint(f)', 'uintBitsToFloat(u)'),
-            (HlslTestContext, 'asuint(f)', 'asfloat(u)'),
+            (
+                GlslTestContext,
+                {
+                    ('f', 'UInt'): 'floatBitsToUint(f)',
+                    ('f', 'Int'): 'floatBitsToInt(f)',
+                    ('u', 'Float'): 'uintBitsToFloat(u)',
+                    ('i', 'Float'): 'intBitsToFloat(i)',
+                    ('i', 'UInt'): 'uint(i)',
+                    ('u', 'Int'): 'int(u)',
+                },
+            ),
+            (
+                HlslTestContext,
+                {
+                    ('f', 'UInt'): 'asuint(f)',
+                    ('f', 'Int'): 'asint(f)',
+                    ('u', 'Float'): 'asfloat(u)',
+                    ('i', 'Float'): 'asfloat(i)',
+                    ('i', 'UInt'): 'asuint(i)',
+                    ('u', 'Int'): 'asint(u)',
+                },
+            ),
         ],
         ids=['glsl', 'hlsl'],
     )
-    def test_bitcast_expressions(self, ctx_cls, expected_f2u, expected_u2f):
+    def test_bit_cast_expressions(self, ctx_cls, expected):
         with ctx_cls(no_file=True) as sh:
-            with sh.function('test_fn')(f=sh.Float, u=sh.UInt):
-                u_res = sh.f.bitcast_to_uint()
-                assert isinstance(u_res, sh.UInt._get_dtype())
-                assert str(u_res) == expected_f2u
+            with sh.function('test_fn')(f=sh.Float, i=sh.Int, u=sh.UInt):
+                for (src_name, dst_name), expr in expected.items():
+                    dst_factory = getattr(sh, dst_name)
+                    res = getattr(sh, src_name).bit_cast(dst_factory)
+                    assert isinstance(res, dst_factory._get_dtype())
+                    assert str(res) == expr
 
-                f_res = sh.u.bitcast_to_float()
-                assert isinstance(f_res, sh.Float._get_dtype())
-                assert str(f_res) == expected_u2f
+    @ctx_cls_hg
+    @pytest.mark.parametrize(
+        'op_name, src_name, dst_name, match',
+        [
+            ('bit_cast', 'f', 'Float', 'same underlying numeric type'),
+            ('bit_cast', 'i', 'Int', 'same underlying numeric type'),
+            ('bit_cast', 'u', 'UInt', 'same underlying numeric type'),
+            ('bit_cast', 'f3', 'Float3', 'same underlying numeric type'),
+            ('bit_cast', 'rgb', 'Float3', 'same underlying numeric type'),
+            ('static_cast', 'f', 'Float', 'same underlying numeric type'),
+            ('static_cast', 'u', 'UInt', 'same underlying numeric type'),
+            ('bit_cast', 'f3', 'UInt', 'mismatched dimensions'),
+            ('bit_cast', 'f', 'UInt2', 'mismatched dimensions'),
+            ('bit_cast', 'f2', 'UInt3', 'mismatched dimensions'),
+            ('static_cast', 'f3', 'UInt', 'mismatched dimensions'),
+            ('bit_cast', 'f', 'Bool', "Cannot bit_cast 'Float' to 'Bool'"),
+            ('static_cast', 'f', 'Bool', "Cannot static_cast 'Float' to 'Bool'"),
+        ],
+    )
+    def test_invalid_casts(self, ctx_cls, op_name, src_name, dst_name, match):
+        with ctx_cls(no_file=True) as sh:
+            with sh.function('test_fn')(
+                f=sh.Float,
+                i=sh.Int,
+                u=sh.UInt,
+                f2=sh.Float2,
+                f3=sh.Float3,
+                rgb=sh.RgbF,
+            ):
+                src = getattr(sh, src_name)
+                dst = getattr(sh, dst_name)
+                with pytest.raises(TypeError, match=match):
+                    getattr(src, op_name)(dst)
+
+    @ctx_cls_hg
+    def test_cast_non_dtype_target(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            with sh.function('test_fn')(f=sh.Float):
+                with pytest.raises(TypeError, match="must be a Metashade dtype"):
+                    sh.f.bit_cast(int)
+                with pytest.raises(TypeError, match="must be a Metashade dtype"):
+                    sh.f.static_cast(float)
 
     @ctx_cls_hg
     @pytest.mark.parametrize(
@@ -172,10 +251,12 @@ class TestUIntAndBitwise:
                 with pytest.raises(TypeError):
                     _ = ~sh.a
 
-    def test_osl_has_no_uint(self):
+    def test_osl_has_no_uint_or_bit_cast(self):
         with OslTestContext(no_file=True) as sh:
             assert not hasattr(sh, 'UInt')
-            with sh.function('test_fn')(f=sh.Float, i=sh.Int):
-                assert not hasattr(sh.f, 'to_uint')
-                assert not hasattr(sh.i, 'to_uint')
-                assert not hasattr(sh.f, 'bitcast_to_uint')
+            with sh.function('test_fn')(
+                f=sh.Float, i=sh.Int, f3=sh.Float3
+            ):
+                assert not hasattr(sh.f, 'bit_cast')
+                assert not hasattr(sh.i, 'bit_cast')
+                assert not hasattr(sh.f3, 'bit_cast')

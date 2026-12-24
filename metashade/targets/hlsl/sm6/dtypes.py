@@ -15,7 +15,7 @@
 import metashade.targets._clike.dtypes as clike
 import metashade.targets._rtsl.dtypes as rtsl
 
-import numbers, sys
+import numbers
 from . import _auto_float_intrinsics, _auto_numeric_intrinsics
 
 class _AnyLayoutMixin(
@@ -43,20 +43,18 @@ class _MulMixin:
         return self._sh._instantiate_dtype(result_type, f'mul({self}, {rhs})')
 
 class Float(rtsl.Float, _AnyLayoutMixin):
-    def bitcast_to_uint(self):
-        return self._sh._instantiate_dtype(UInt, f'asuint({self})')
+    pass
 
 class Int(rtsl.Int, _AnyLayoutMixin):
     pass
 
 class UInt(rtsl.UInt, _AnyLayoutMixin):
-    def bitcast_to_float(self):
-        return self._sh._instantiate_dtype(Float, f'asfloat({self})')
+    pass
 
 class Bool(rtsl.Bool):
     pass
 
-class _RawVector(rtsl._RawVector, _MulMixin, _AnyLayoutMixin):
+class _RawVector(rtsl._BitCastMixin, rtsl._RawVector, _MulMixin, _AnyLayoutMixin):
     def __init__(self, _ = None):
         element_ref = self.__class__._element_type._get_value_ref(_)
         super().__init__(
@@ -81,20 +79,12 @@ class _RawVectorF(_RawVector):
     
     def reflect(self, rhs):
         return self.__class__( f'reflect({self}, {rhs})' )
-
-    def bitcast_to_uint(self):
-        target_cls = getattr(sys.modules[__name__], f'UInt{self.__class__._dim}')
-        return self._sh._instantiate_dtype(target_cls, f'asuint({self})')
     
 class _RawVectorI(clike._BitwiseMixin, _RawVector):
     _element_type = Int
 
 class _RawVectorU(clike._BitwiseMixin, _RawVector):
     _element_type = UInt
-
-    def bitcast_to_float(self):
-        target_cls = getattr(sys.modules[__name__], f'Float{self.__class__._dim}')
-        return self._sh._instantiate_dtype(target_cls, f'asfloat({self})')
 
 class Float1(_RawVectorF, rtsl.RawVector1):
     _target_name = 'float1'

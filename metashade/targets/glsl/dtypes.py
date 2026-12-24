@@ -12,15 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import numbers, sys
+import numbers
 import metashade.targets._clike.dtypes as clike
 import metashade.targets._rtsl.dtypes as rtsl
 from . import _intrinsics
 
 
 class Float(_intrinsics.FloatIntrinsicsMixin, rtsl.Float):
-    def bitcast_to_uint(self):
-        return self._sh._instantiate_dtype(UInt, f'floatBitsToUint({self})')
+    pass
 
 
 class Int(rtsl.Int):
@@ -28,14 +27,13 @@ class Int(rtsl.Int):
 
 
 class UInt(rtsl.UInt):
-    def bitcast_to_float(self):
-        return self._sh._instantiate_dtype(Float, f'uintBitsToFloat({self})')
+    pass
 
 
 class Bool(rtsl.Bool):
     pass
 
-class _RawVector(rtsl._RawVector):
+class _RawVector(rtsl._BitCastMixin, rtsl._RawVector):
     def __init__(self, _ = None):
         element_ref = self.__class__._element_type._get_value_ref(_)
 
@@ -59,23 +57,11 @@ class _RawVectorF(_intrinsics.FloatIntrinsicsMixin, _RawVector):
     def reflect(self, rhs):
         return self.__class__( f'reflect({self}, {rhs})' )
 
-    def bitcast_to_uint(self):
-        target_cls = getattr(sys.modules[__name__], f'UInt{self.__class__._dim}')
-        return self._sh._instantiate_dtype(
-            target_cls, f'floatBitsToUint({self})'
-        )
-
 class _RawVectorI(clike._BitwiseMixin, _RawVector):
     _element_type = Int
 
 class _RawVectorU(clike._BitwiseMixin, _RawVector):
     _element_type = UInt
-
-    def bitcast_to_float(self):
-        target_cls = getattr(sys.modules[__name__], f'Float{self.__class__._dim}')
-        return self._sh._instantiate_dtype(
-            target_cls, f'uintBitsToFloat({self})'
-        )
 
 class Float2(_RawVectorF, rtsl.RawVector2):
     _target_name = 'vec2'

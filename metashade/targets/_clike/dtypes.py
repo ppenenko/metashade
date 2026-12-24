@@ -301,14 +301,74 @@ class _BitwiseMixin:
         return result
 
 
-class Float(_ScalarComparisons, ArithmeticType, Scalar):
+def _get_numeric_shape(dtype_cls):
+    """Return (kind, dim) for numeric scalar/vector dtypes, else None.
+
+    Scalars return (target_name, None); vectors return (elem_target_name, dim).
+    """
+    if issubclass(dtype_cls, Scalar) and issubclass(dtype_cls, ArithmeticType):
+        return (dtype_cls._target_name, None)
+    elem_cls = getattr(dtype_cls, '_element_type', None)
+    dim = getattr(dtype_cls, '_dim', None)
+    if (
+        elem_cls is not None
+        and dim is not None
+        and issubclass(elem_cls, ArithmeticType)
+    ):
+        return (elem_cls._target_name, dim)
+    return None
+
+
+def _resolve_cast_target(op_name, src_cls, target_dtype):
+    """Validate and return (src_kind, target_cls, dst_kind) for a cast."""
+    get_dtype = getattr(target_dtype, '_get_dtype', None)
+    if get_dtype is None:
+        raise TypeError(
+            f"{op_name}() target must be a Metashade dtype, "
+            f"got '{type(target_dtype).__name__}'"
+        )
+    target_cls = get_dtype()
+    src_shape = _get_numeric_shape(src_cls)
+    dst_shape = _get_numeric_shape(target_cls)
+    if src_shape is None or dst_shape is None:
+        raise TypeError(
+            f"Cannot {op_name} '{src_cls.__name__}' to '{target_cls.__name__}'"
+        )
+    src_kind, src_dim = src_shape
+    dst_kind, dst_dim = dst_shape
+    if src_dim != dst_dim:
+        raise TypeError(
+            f"Cannot {op_name} '{src_cls.__name__}' to '{target_cls.__name__}': "
+            "mismatched dimensions"
+        )
+    if src_kind == dst_kind:
+        raise TypeError(
+            f"Cannot {op_name} '{src_cls.__name__}' to '{target_cls.__name__}': "
+            "source and target have the same underlying numeric type"
+        )
+    return src_kind, target_cls, dst_kind
+
+
+class _StaticCastMixin:
+    """Explicit numeric value conversion via ``x.static_cast(target_dtype)``."""
+
+    def static_cast(self, target_dtype):
+        _, target_cls, _ = _resolve_cast_target(
+            'static_cast', self.__class__, target_dtype
+        )
+        return self._sh._instantiate_dtype(
+            target_cls,
+            f'{target_cls._get_target_type_name()}({self})'
+        )
+
+
+class Float(_StaticCastMixin, _ScalarComparisons, ArithmeticType, Scalar):
     _target_name = 'float'
 
-    def to_int(self):
-        return self._sh._instantiate_dtype(Int, f'int({self})')
 
-
-class Int(_ScalarComparisons, _BitwiseMixin, ArithmeticType, Scalar):
+class Int(
+    _StaticCastMixin, _ScalarComparisons, _BitwiseMixin, ArithmeticType, Scalar
+):
     _target_name = 'int'
 
     @staticmethod
@@ -319,9 +379,6 @@ class Int(_ScalarComparisons, _BitwiseMixin, ArithmeticType, Scalar):
         ):
             return None
         return Scalar._get_value_ref_static(concrete_cls, value)
-
-    def to_float(self):
-        return self._sh._instantiate_dtype(Float, f'float({self})')
 
 class Bool(Scalar):
     _target_name = 'bool'

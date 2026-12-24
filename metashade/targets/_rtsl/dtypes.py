@@ -17,17 +17,30 @@ import metashade.targets._clike.dtypes as clike
 from metashade.targets._clike.dtypes import Bool, ExprType
 
 
-class Float(clike.Float):
-    def to_uint(self):
-        return self._sh._instantiate_dtype(UInt, f'uint({self})')
+class _BitCastMixin:
+    """Bit-pattern reinterpretation via ``x.bit_cast(target_dtype)``."""
+
+    def bit_cast(self, target_dtype):
+        src_kind, target_cls, dst_kind = clike._resolve_cast_target(
+            'bit_cast', self.__class__, target_dtype
+        )
+        expr = self._sh._format_bit_cast(
+            str(self), src_kind, target_cls, dst_kind
+        )
+        return self._sh._instantiate_dtype(target_cls, expr)
 
 
-class Int(clike.Int):
-    def to_uint(self):
-        return self._sh._instantiate_dtype(UInt, f'uint({self})')
+class Float(_BitCastMixin, clike.Float):
+    pass
+
+
+class Int(_BitCastMixin, clike.Int):
+    pass
 
 
 class UInt(
+    _BitCastMixin,
+    clike._StaticCastMixin,
     clike._ScalarComparisons,
     clike._BitwiseMixin,
     clike.ArithmeticType,
@@ -50,14 +63,8 @@ class UInt(
             return None
         return clike.Scalar._get_value_ref_static(concrete_cls, value)
 
-    def to_float(self):
-        return self._sh._instantiate_dtype(Float, f'float({self})')
 
-    def to_int(self):
-        return self._sh._instantiate_dtype(Int, f'int({self})')
-
-
-class _RawVector(clike.ArithmeticType):
+class _RawVector(clike._StaticCastMixin, clike.ArithmeticType):
     _swizzle_str = 'xyzw'
 
     @classmethod

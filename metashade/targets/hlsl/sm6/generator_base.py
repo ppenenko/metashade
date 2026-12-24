@@ -70,6 +70,15 @@ class _UniqueRegisterChecker(rtsl.UniqueKeyChecker):
 class Generator(rtsl.Generator, vk.GeneratorMixin):
     _is_pixel_shader = False
 
+    _BIT_CAST_FUNCS = {
+        'uint': 'asuint',
+        'int': 'asint',
+        'float': 'asfloat',
+    }
+
+    def _format_bit_cast(self, expr, src_kind, target_cls, dst_kind):
+        return f'{self._BIT_CAST_FUNCS[dst_kind]}({expr})'
+
     def _format_struct_ctor(self, type_name, member_strs):
         members = ', '.join(member_strs)
         return '{' + members + '}'

@@ -42,6 +42,20 @@ class UniformBuffer:
         self._sh._emit('};\n\n')
 
 class Generator(rtsl.Generator, vk.GeneratorMixin):
+    _BIT_CAST_FUNCS = {
+        ('float', 'uint'): 'floatBitsToUint',
+        ('float', 'int'): 'floatBitsToInt',
+        ('uint', 'float'): 'uintBitsToFloat',
+        ('int', 'float'): 'intBitsToFloat',
+    }
+
+    def _format_bit_cast(self, expr, src_kind, target_cls, dst_kind):
+        func = self._BIT_CAST_FUNCS.get((src_kind, dst_kind))
+        if func is not None:
+            return f'{func}({expr})'
+        # GLSL §5.4.1 guarantees int <-> uint conversions preserve the bit pattern.
+        return f'{target_cls._get_target_type_name()}({expr})'
+
     def __init__(self, file_, glsl_version : str):
         super().__init__(file_)
         vk.GeneratorMixin.__init__(self)
