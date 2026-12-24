@@ -12,9 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import metashade.targets._clike.dtypes as clike
 import metashade.targets._rtsl.dtypes as rtsl
 
-import numbers
+import numbers, sys
 from . import _auto_float_intrinsics, _auto_numeric_intrinsics
 
 class _AnyLayoutMixin(
@@ -42,10 +43,15 @@ class _MulMixin:
         return self._sh._instantiate_dtype(result_type, f'mul({self}, {rhs})')
 
 class Float(rtsl.Float, _AnyLayoutMixin):
-    pass
+    def bitcast_to_uint(self):
+        return self._sh._instantiate_dtype(UInt, f'asuint({self})')
 
 class Int(rtsl.Int, _AnyLayoutMixin):
     pass
+
+class UInt(rtsl.UInt, _AnyLayoutMixin):
+    def bitcast_to_float(self):
+        return self._sh._instantiate_dtype(Float, f'asfloat({self})')
 
 class Bool(rtsl.Bool):
     pass
@@ -75,9 +81,20 @@ class _RawVectorF(_RawVector):
     
     def reflect(self, rhs):
         return self.__class__( f'reflect({self}, {rhs})' )
+
+    def bitcast_to_uint(self):
+        target_cls = getattr(sys.modules[__name__], f'UInt{self.__class__._dim}')
+        return self._sh._instantiate_dtype(target_cls, f'asuint({self})')
     
-class _RawVectorI(_RawVector):
+class _RawVectorI(clike._BitwiseMixin, _RawVector):
     _element_type = Int
+
+class _RawVectorU(clike._BitwiseMixin, _RawVector):
+    _element_type = UInt
+
+    def bitcast_to_float(self):
+        target_cls = getattr(sys.modules[__name__], f'Float{self.__class__._dim}')
+        return self._sh._instantiate_dtype(target_cls, f'asfloat({self})')
 
 class Float1(_RawVectorF, rtsl.RawVector1):
     _target_name = 'float1'
@@ -126,6 +143,18 @@ class Int3(_RawVectorI, rtsl.RawVector3):
 
 class Int4(_RawVectorI, rtsl.RawVector4):
     _target_name = 'int4'
+
+class UInt1(_RawVectorU, rtsl.RawVector1):
+    _target_name = 'uint1'
+
+class UInt2(_RawVectorU, rtsl.RawVector2):
+    _target_name = 'uint2'
+
+class UInt3(_RawVectorU, rtsl.RawVector3):
+    _target_name = 'uint3'
+
+class UInt4(_RawVectorU, rtsl.RawVector4):
+    _target_name = 'uint4'
 
 class _RawMatrixF(_MulMixin, _AnyLayoutMixin, rtsl._RawMatrixF):
     _element_type = Float

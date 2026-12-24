@@ -12,16 +12,25 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import numbers
+import numbers, sys
+import metashade.targets._clike.dtypes as clike
 import metashade.targets._rtsl.dtypes as rtsl
 from . import _intrinsics
 
 
 class Float(_intrinsics.FloatIntrinsicsMixin, rtsl.Float):
-    pass
+    def bitcast_to_uint(self):
+        return self._sh._instantiate_dtype(UInt, f'floatBitsToUint({self})')
+
 
 class Int(rtsl.Int):
     pass
+
+
+class UInt(rtsl.UInt):
+    def bitcast_to_float(self):
+        return self._sh._instantiate_dtype(Float, f'uintBitsToFloat({self})')
+
 
 class Bool(rtsl.Bool):
     pass
@@ -49,9 +58,24 @@ class _RawVectorF(_intrinsics.FloatIntrinsicsMixin, _RawVector):
     
     def reflect(self, rhs):
         return self.__class__( f'reflect({self}, {rhs})' )
-    
-class _RawVectorI(_RawVector):
+
+    def bitcast_to_uint(self):
+        target_cls = getattr(sys.modules[__name__], f'UInt{self.__class__._dim}')
+        return self._sh._instantiate_dtype(
+            target_cls, f'floatBitsToUint({self})'
+        )
+
+class _RawVectorI(clike._BitwiseMixin, _RawVector):
     _element_type = Int
+
+class _RawVectorU(clike._BitwiseMixin, _RawVector):
+    _element_type = UInt
+
+    def bitcast_to_float(self):
+        target_cls = getattr(sys.modules[__name__], f'Float{self.__class__._dim}')
+        return self._sh._instantiate_dtype(
+            target_cls, f'uintBitsToFloat({self})'
+        )
 
 class Float2(_RawVectorF, rtsl.RawVector2):
     _target_name = 'vec2'
@@ -95,6 +119,15 @@ class Int3(_RawVectorI, rtsl.RawVector3):
 
 class Int4(_RawVectorI, rtsl.RawVector4):
     _target_name = 'ivec4'
+
+class UInt2(_RawVectorU, rtsl.RawVector2):
+    _target_name = 'uvec2'
+
+class UInt3(_RawVectorU, rtsl.RawVector3):
+    _target_name = 'uvec3'
+
+class UInt4(_RawVectorU, rtsl.RawVector4):
+    _target_name = 'uvec4'
 
 # TODO: share the below implementations with HLSL?
 class Vector4f(rtsl.Vector4, Float4):

@@ -258,10 +258,57 @@ class _ScalarComparisons:
     # so Float/Int instances stay usable in sets and dicts.
     __hash__ = object.__hash__
 
+class _BitwiseMixin:
+    """Bitwise operators for integer scalar and vector types."""
+
+    def __and__(self, rhs):
+        return self._rhs_binary_operator(rhs, '&')
+
+    def __iand__(self, rhs):
+        return self._inplace_binary_operator(rhs, '&')
+
+    def __or__(self, rhs):
+        return self._rhs_binary_operator(rhs, '|')
+
+    def __ior__(self, rhs):
+        return self._inplace_binary_operator(rhs, '|')
+
+    def __xor__(self, rhs):
+        return self._rhs_binary_operator(rhs, '^')
+
+    def __ixor__(self, rhs):
+        return self._inplace_binary_operator(rhs, '^')
+
+    def __lshift__(self, rhs):
+        return self._rhs_binary_operator(rhs, '<<')
+
+    def __ilshift__(self, rhs):
+        return self._inplace_binary_operator(rhs, '<<')
+
+    def __rshift__(self, rhs):
+        return self._rhs_binary_operator(rhs, '>>')
+
+    def __irshift__(self, rhs):
+        return self._inplace_binary_operator(rhs, '>>')
+
+    def __invert__(self):
+        val_str = str(self)
+        expr_type = getattr(self, '_expr_type', ExprType.NONE)
+        if expr_type in (ExprType.ARITHMETIC, ExprType.NEGATION):
+            val_str = f'({val_str})'
+        result = self._sh._instantiate_dtype(self.__class__, f'~{val_str}')
+        result._expr_type = ExprType.NEGATION
+        return result
+
+
 class Float(_ScalarComparisons, ArithmeticType, Scalar):
     _target_name = 'float'
 
-class Int(_ScalarComparisons, ArithmeticType, Scalar):
+    def to_int(self):
+        return self._sh._instantiate_dtype(Int, f'int({self})')
+
+
+class Int(_ScalarComparisons, _BitwiseMixin, ArithmeticType, Scalar):
     _target_name = 'int'
 
     @staticmethod
@@ -272,6 +319,9 @@ class Int(_ScalarComparisons, ArithmeticType, Scalar):
         ):
             return None
         return Scalar._get_value_ref_static(concrete_cls, value)
+
+    def to_float(self):
+        return self._sh._instantiate_dtype(Float, f'float({self})')
 
 class Bool(Scalar):
     _target_name = 'bool'

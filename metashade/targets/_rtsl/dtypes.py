@@ -14,7 +14,48 @@
 
 import collections, numbers, sys
 import metashade.targets._clike.dtypes as clike
-from metashade.targets._clike.dtypes import Float, Int, Bool, ExprType
+from metashade.targets._clike.dtypes import Bool, ExprType
+
+
+class Float(clike.Float):
+    def to_uint(self):
+        return self._sh._instantiate_dtype(UInt, f'uint({self})')
+
+
+class Int(clike.Int):
+    def to_uint(self):
+        return self._sh._instantiate_dtype(UInt, f'uint({self})')
+
+
+class UInt(
+    clike._ScalarComparisons,
+    clike._BitwiseMixin,
+    clike.ArithmeticType,
+    clike.Scalar,
+):
+    _target_name = 'uint'
+
+    @staticmethod
+    def _get_value_ref_static(concrete_cls, value):
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, numbers.Integral):
+            if value < 0 or value > 0xFFFFFFFF:
+                raise ValueError(
+                    f"UInt value {value} is out of 32-bit unsigned range "
+                    "[0, 0xFFFFFFFF]"
+                )
+            return f'{int(value)}u'
+        if isinstance(value, numbers.Number):
+            return None
+        return clike.Scalar._get_value_ref_static(concrete_cls, value)
+
+    def to_float(self):
+        return self._sh._instantiate_dtype(Float, f'float({self})')
+
+    def to_int(self):
+        return self._sh._instantiate_dtype(Int, f'int({self})')
+
 
 class _RawVector(clike.ArithmeticType):
     _swizzle_str = 'xyzw'
@@ -125,16 +166,16 @@ class _RawVector(clike.ArithmeticType):
         if (isinstance(value, collections.abc.Sequence)
             and not isinstance(value, str)
             and len(value) == concrete_cls._dim
-            and all( isinstance(element, numbers.Number)
-                or isinstance(element, concrete_cls._element_type)
-                    for element in value
-            )
         ):
-            dtype = concrete_cls._target_name
-            elements = ', '.join(map(str, value))
-            return concrete_cls(f'{dtype}({elements})')
-        else:
-            return None
+            element_refs = [
+                concrete_cls._element_type._get_value_ref(element)
+                for element in value
+            ]
+            if all(ref is not None for ref in element_refs):
+                dtype = concrete_cls._target_name
+                elements = ', '.join(map(str, element_refs))
+                return concrete_cls(f'{dtype}({elements})')
+        return None
         
     @classmethod
     def _get_binary_operator_result_type(cls):
