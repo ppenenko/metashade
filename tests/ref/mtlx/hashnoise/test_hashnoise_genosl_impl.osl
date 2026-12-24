@@ -1,0 +1,30 @@
+// 2D uncorrelated hash noise in [0, 1], matching OSL's hashnoise(x, y).
+// 
+// Args:
+// texcoord: 2D input coordinates
+//
+float hashnoise2d(vector2 texcoord)
+{
+	return (float)hashnoise(texcoord.x, texcoord.y);
+}
+
+void mx_hashnoise2d_float(vector2 texcoord, output float out_)
+{
+	out_ = hashnoise2d(texcoord);
+}
+
+// 3D uncorrelated hash noise in [0, 1], matching OSL's hashnoise(point).
+// 
+// Args:
+// position: 3D input position
+//
+float hashnoise3d(vector position)
+{
+	return (float)hashnoise(point(position));
+}
+
+void mx_hashnoise3d_float(vector position, output float out_)
+{
+	out_ = hashnoise3d(position);
+}
+

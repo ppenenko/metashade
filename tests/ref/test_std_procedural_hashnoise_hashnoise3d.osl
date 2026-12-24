@@ -1,0 +1,14 @@
+// 3D uncorrelated hash noise in [0, 1], matching OSL's hashnoise(point).
+// 
+// Args:
+// position: 3D input position
+//
+float hashnoise3d(vector position)
+{
+	return (float)hashnoise(point(position));
+}
+
+shader main()
+{
+}
+
