@@ -39,7 +39,10 @@ class _RawVector(clike.ArithmeticType):
 
         if (value_ref is None
             and op in ('*', '/')
-            and value.__class__ == self._element_type
+            and (
+                value.__class__ == self._element_type
+                or isinstance(value, clike.ConstValue)
+            )
         ):
              value_ref = self._element_type._get_value_ref(value)
 
@@ -127,6 +130,11 @@ class _RawVector(clike.ArithmeticType):
             and len(value) == concrete_cls._dim
             and all( isinstance(element, numbers.Number)
                 or isinstance(element, concrete_cls._element_type)
+                or (
+                    isinstance(element, clike.ConstValue)
+                    and concrete_cls._element_type._get_value_ref(element)
+                        is not None
+                )
                     for element in value
             )
         ):

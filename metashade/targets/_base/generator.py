@@ -14,7 +14,7 @@
 
 from . import dtypes
 
-import copy, inspect, sys
+import copy, inspect, io, sys
 
 class Generator:
     """
@@ -22,6 +22,9 @@ class Generator:
     """
     def __init__(self, file_):
         self._file = file_
+        self._suppress_depth = 0
+        self._saved_file = None
+        self._last_if_state = None
         
         self._indent = 0
         self._indent_char = '\t'
@@ -55,6 +58,27 @@ class Generator:
     def _instantiate_dtype(self, dtype, *args, **kwargs):
         dtype_factory = getattr(self, dtype.__name__)
         return dtype_factory(*args, **kwargs)
+
+    @property
+    def _is_suppressed(self) -> bool:
+        return self._suppress_depth > 0
+
+    def _push_suppress(self):
+        if self._suppress_depth == 0:
+            self._saved_file = self._file
+            self._file = io.StringIO()
+        self._suppress_depth += 1
+
+    def _pop_suppress(self):
+        if self._suppress_depth <= 0:
+            raise RuntimeError("Unbalanced _pop_suppress()")
+        self._suppress_depth -= 1
+        if self._suppress_depth == 0:
+            self._file = self._saved_file
+            self._saved_file = None
+
+    def _get_if_state_owner(self):
+        return self._context_stack[-1] if self._context_stack else self
 
     def _push_indent(self):
         self._indent += self._indent_delta

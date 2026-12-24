@@ -19,6 +19,7 @@ class Scope:
     """
     def __init__(self):
         self._locals = dict()
+        self._last_if_state = None
         
     def __getattr__(self, name):
         try:

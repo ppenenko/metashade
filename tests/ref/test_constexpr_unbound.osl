@@ -1,0 +1,38 @@
+// Dual-mode surface evaluator modeled after thin_walled + closure_type.
+//
+vector eval_surface(vector base_color, float ior, int thin_walled, int closure_type)
+{
+	vector result = vector(0.0);
+	if (closure_type == 0)
+	{
+		result = base_color;
+	}
+	else
+	{
+		if (closure_type == 1)
+		{
+			if (thin_walled)
+			{
+				result = base_color * 0.75;
+			}
+			else
+			{
+				float f0 = (ior - 1.0) / (ior + 1.0);
+				result = base_color * (1.0 - (f0 * f0));
+			}
+		}
+		else
+		{
+			result = base_color * 0.5;
+		}
+	}
+	return result;
+}
+
+shader main()
+{
+	vector c = vector(0.5);
+	vector r0 = eval_surface(c, 1.5, 0, 0);
+	vector r1 = eval_surface(c, 1.5, 1, 1);
+}
+

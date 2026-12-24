@@ -11,5 +11,6 @@ per-file-ignores =
     tests/_exports.py:F821
     tests/test_arrays.py:F821
     tests/test_bool.py:F821
+    tests/test_constexpr.py:F821
     tests/test_instantiate.py:F821
     tests/test_out_params.py:F821

@@ -1,0 +1,71 @@
+// Dual-mode surface evaluator modeled after thin_walled + closure_type.
+//
+vector eval_surface_thin_walled_false_closure_type_0(vector base_color, float ior)
+{
+	vector result = vector(0.0);
+	result = base_color;
+	return result;
+}
+
+// Dual-mode surface evaluator modeled after thin_walled + closure_type.
+//
+vector eval_surface_thin_walled_true_closure_type_1(vector base_color, float ior)
+{
+	vector result = vector(0.0);
+	result = base_color * 0.75;
+	return result;
+}
+
+// Dual-mode surface evaluator modeled after thin_walled + closure_type.
+//
+vector eval_surface_thin_walled_false_closure_type_1(vector base_color, float ior)
+{
+	vector result = vector(0.0);
+	float f0 = (ior - 1.0) / (ior + 1.0);
+	result = base_color * (1.0 - (f0 * f0));
+	return result;
+}
+
+// Dual-mode surface evaluator modeled after thin_walled + closure_type.
+//
+vector eval_surface_thin_walled_true(vector base_color, float ior, int closure_type)
+{
+	vector result = vector(0.0);
+	if (closure_type == 0)
+	{
+		result = base_color;
+	}
+	else
+	{
+		if (closure_type == 1)
+		{
+			result = base_color * 0.75;
+		}
+		else
+		{
+			result = base_color * 0.5;
+		}
+	}
+	return result;
+}
+
+// Dual-mode surface evaluator modeled after thin_walled + closure_type.
+//
+vector eval_indirect_custom(vector base_color, float ior, int thin_walled)
+{
+	vector result = vector(0.0);
+	result = base_color * 0.5;
+	return result;
+}
+
+shader main()
+{
+	vector c = vector(0.5);
+	float ior = 1.5;
+	vector r0 = eval_surface_thin_walled_false_closure_type_0(c, ior);
+	vector r1 = eval_surface_thin_walled_true_closure_type_1(c, ior);
+	vector r2 = eval_surface_thin_walled_false_closure_type_1(c, ior);
+	vector r3 = eval_surface_thin_walled_true(c, ior, 1);
+	vector r4 = eval_indirect_custom(c, ior, 0);
+}
+

@@ -15,6 +15,7 @@
 import abc
 
 import metashade.targets._base.context as base
+from . import dtypes
 
 
 class Param:
@@ -38,6 +39,29 @@ class In(Param):
     def __init__(self, dtype_factory, *, default=None):
         super().__init__(dtype_factory)
         self.default = default
+
+
+class ConstExpr(In):
+    """Input parameter eligible for generation-time specialization.
+
+    When ``value`` is bound (directly or via ``sh.instantiate(..., p=val)``),
+    the parameter is omitted from the emitted target function signature and
+    replaced by a compile-time ``ConstValue`` inside the function body.
+    When unbound (``value is None``), it behaves as a normal runtime ``In``
+    parameter.
+    """
+
+    def __init__(self, dtype_factory, *, default=None, value=None):
+        super().__init__(dtype_factory, default=default)
+        self.value = (
+            dtypes.ConstValue.validate_value(dtype_factory, value)
+            if value is not None
+            else None
+        )
+
+    @property
+    def is_bound(self) -> bool:
+        return self.value is not None
 
 
 class Out(Param):
@@ -93,14 +117,21 @@ class FunctionDecl:
             else 'void'
         )
 
+    def _runtime_param_defs(self):
+        return {
+            name: param
+            for name, param in self._param_defs.items()
+            if not (isinstance(param, ConstExpr) and param.is_bound)
+        }
+
     def _emit_signature(self):
         '''Emit the function signature.'''
         self._sh._emit_indent()
         self._sh._emit(f'{self._format_return_type()} {self._name}(')
         
-        # Emit the argument declarations
+        # Emit the argument declarations (bound ConstExpr params are omitted)
         first = True
-        for name, param in self._param_defs.items():
+        for name, param in self._runtime_param_defs().items():
             if first:
                 first = False
             else:
@@ -130,7 +161,7 @@ class FunctionDecl:
                 sh=self._sh,
                 name=self._name,
                 return_type=self._return_dtype_factory,
-                param_defs=dict(self._param_defs),
+                param_defs=self._runtime_param_defs(),
                 doc=self._doc
             )
         )
@@ -168,7 +199,7 @@ class FunctionDecl:
                 sh=self._sh,
                 name=self._name,
                 return_type=self._return_dtype_factory,
-                param_defs=dict(self._param_defs),
+                param_defs=self._runtime_param_defs(),
                 doc=self._doc
             )
         )
@@ -196,10 +227,15 @@ class FunctionDef:
         # Create parameter instances from dtype factories
         self._parameters = {}
         for param_name, param_def in param_defs.items():
-            param_instance = param_def.dtype_factory()
-            # Bind the parameter instance to its name and generator
-            param_instance._bind(sh, param_name, allow_init=False)
-            self._parameters[param_name] = param_instance
+            if isinstance(param_def, ConstExpr) and param_def.is_bound:
+                self._parameters[param_name] = dtypes.ConstValue(
+                    sh, param_def.dtype_factory, param_def.value
+                )
+            else:
+                param_instance = param_def.dtype_factory()
+                # Bind the parameter instance to its name and generator
+                param_instance._bind(sh, param_name, allow_init=False)
+                self._parameters[param_name] = param_instance
         
         # Push contexts for function declaration and body
         self._sh._push_context(self)  # Function parameters are accessible here
@@ -221,7 +257,13 @@ class FunctionDef:
                 raise RuntimeError('Return value type mismatch')
         else:
             dtype_class = self._return_dtype_factory._get_dtype()
-            if not isinstance(value, dtype_class):
+            if isinstance(value, dtypes.ConstValue):
+                if not issubclass(
+                    value._dtype_factory._get_dtype(), dtype_class
+                ):
+                    raise RuntimeError('Return value type mismatch')
+                value = value._to_runtime()
+            elif not isinstance(value, dtype_class):
                 raise RuntimeError('Return value type mismatch')
 
         self._sh._emit_indent()
@@ -322,16 +364,97 @@ class _FlowControlStatement(_Block):
 
 
 class If(_FlowControlStatement):
+    """Dual-mode conditional statement.
+
+    - Runtime shader condition: emits ``if (<cond>) { ... }`` normally.
+    - Compile-time ``True`` (Python ``bool`` or ``ConstValue(Bool, True)``):
+      emits the body directly at the current indentation level without an
+      ``if (...) { }`` wrapper, pushing a Python ``Scope`` so locals stay
+      scoped consistently with runtime branches (use ``with sh.block():`` if
+      an explicit target block scope is needed).
+    - Compile-time ``False`` (Python ``bool`` or ``ConstValue(Bool, False)``):
+      suppresses all emission (including ``#include``s) and pushes an
+      isolated scratch ``Scope`` so dead-branch locals do not leak.
+    """
     def __init__(self, sh, condition):
         super().__init__(sh)
         self._condition = condition
+        if isinstance(condition, bool):
+            self._mode = 'static_true' if condition else 'static_false'
+        elif isinstance(condition, dtypes.ConstValue):
+            if not issubclass(
+                condition._dtype_factory._get_dtype(), dtypes.Bool
+            ):
+                dtype_name = condition._dtype_factory._get_dtype().__name__
+                raise TypeError(
+                    f"if_() condition must be a Bool or compile-time bool, "
+                    f"got ConstValue({dtype_name})"
+                )
+            self._mode = 'static_true' if condition.value else 'static_false'
+        else:
+            self._mode = 'runtime'
 
     def _emit_statement(self):
         self._sh._emit(f'if ({self._condition})\n')
 
+    def __enter__(self):
+        self._sh._get_if_state_owner()._last_if_state = self._mode
+        if self._mode == 'runtime':
+            super().__enter__()
+        elif self._mode == 'static_true':
+            self._scope = base.Scope()
+            self._sh._push_context(self._scope)
+        else:
+            self._sh._push_suppress()
+            self._scope = base.Scope()
+            self._sh._push_context(self._scope)
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        if self._mode == 'runtime':
+            super().__exit__(exc_type, exc_value, traceback)
+        elif self._mode == 'static_true':
+            self._sh._pop_context()
+        else:
+            self._sh._pop_context()
+            self._sh._pop_suppress()
+
+
 class Else(_FlowControlStatement):
+    """Dual-mode ``else`` branch paired with the preceding ``if_()``."""
     def _emit_statement(self):
         self._sh._emit('else\n')
+
+    def __enter__(self):
+        owner = self._sh._get_if_state_owner()
+        prev_state = owner._last_if_state
+        owner._last_if_state = None
+
+        if prev_state is None:
+            raise RuntimeError(
+                "else_() without a preceding if_() in the current scope"
+            )
+
+        if prev_state == 'runtime':
+            self._mode = 'runtime'
+            super().__enter__()
+        elif prev_state == 'static_true':
+            self._mode = 'suppressed'
+            self._sh._push_suppress()
+            self._scope = base.Scope()
+            self._sh._push_context(self._scope)
+        else:
+            self._mode = 'taken'
+            self._scope = base.Scope()
+            self._sh._push_context(self._scope)
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        if self._mode == 'runtime':
+            super().__exit__(exc_type, exc_value, traceback)
+        elif self._mode == 'taken':
+            self._sh._pop_context()
+        else:
+            self._sh._pop_context()
+            self._sh._pop_suppress()
 
 
 class For(_FlowControlStatement):

@@ -14,6 +14,7 @@
 
 import metashade.targets._base.dtypes as base
 import numbers
+import operator
 from enum import Enum, auto
 
 class ExprType(Enum):
@@ -23,6 +24,14 @@ class ExprType(Enum):
     NEGATION = auto()   # Negation result (-a) - wrap only when negating again
 
 class BaseType(base.BaseType):
+    @classmethod
+    def _get_value_ref(cls, value):
+        if isinstance(value, ConstValue):
+            if not issubclass(value._dtype_factory._get_dtype(), cls):
+                return None
+            return cls._get_value_ref(value.value)
+        return cls._get_value_ref_static(cls, value)
+
     @classmethod
     def _format_uniform_register(cls, register_idx : int) -> str:
         raise RuntimeError('Uniform registers not supported for {cls}')
@@ -283,4 +292,236 @@ class Bool(Scalar):
         if isinstance(value, numbers.Number):
             return None
         return super()._get_value_ref_static(concrete_cls, value)
+
+    def __invert__(self):
+        expr = str(self)
+        if self._name is None:
+            expr = f'({expr})'
+        return self._sh._instantiate_dtype(Bool, f'!{expr}')
+
+
+class ConstValue:
+    """Compile-time scalar value bound to a Metashade ``ConstExpr`` parameter.
+
+    Operations with Python literals or other ``ConstValue`` instances fold at
+    generation time into a new ``ConstValue``. Operations with runtime
+    Metashade values automatically lower to the underlying target literal so
+    mixed compile-time/runtime expressions emit clean target shader code.
+    """
+
+    @staticmethod
+    def validate_value(dtype_factory, value, param_name=None):
+        """Validate and normalize a Python value for a ``ConstExpr`` dtype."""
+        dtype_cls = dtype_factory._get_dtype()
+        prefix = (
+            f"ConstExpr parameter '{param_name}'"
+            if param_name is not None
+            else 'ConstExpr'
+        )
+        if issubclass(dtype_cls, Bool):
+            if not isinstance(value, bool):
+                raise TypeError(
+                    f"{prefix} expects 'bool', got '{type(value).__name__}'"
+                )
+            return value
+        if issubclass(dtype_cls, Int):
+            if not isinstance(value, int) or isinstance(value, bool):
+                raise TypeError(
+                    f"{prefix} expects 'int', got '{type(value).__name__}'"
+                )
+            return value
+        if issubclass(dtype_cls, Float):
+            if not isinstance(value, (int, float)) or isinstance(value, bool):
+                raise TypeError(
+                    f"{prefix} expects 'float' or 'int', "
+                    f"got '{type(value).__name__}'"
+                )
+            return float(value)
+        raise TypeError(
+            f"{prefix} does not support dtype '{dtype_cls.__name__}'"
+        )
+
+    def __init__(self, sh, dtype_factory, value):
+        self._sh = sh
+        self._dtype_factory = dtype_factory
+        self.value = self.validate_value(dtype_factory, value)
+
+    def _is_bool(self) -> bool:
+        return issubclass(self._dtype_factory._get_dtype(), Bool)
+
+    def _is_int(self) -> bool:
+        return issubclass(self._dtype_factory._get_dtype(), Int)
+
+    def _is_float(self) -> bool:
+        return issubclass(self._dtype_factory._get_dtype(), Float)
+
+    def _to_runtime(self):
+        return self._dtype_factory(self.value)
+
+    def __str__(self) -> str:
+        return str(self._dtype_factory._get_dtype()._get_value_ref(self.value))
+
+    def __repr__(self) -> str:
+        dtype_name = self._dtype_factory._get_dtype().__name__
+        return f'ConstValue({dtype_name}, {self.value!r})'
+
+    def __bool__(self):
+        raise TypeError(
+            "Cannot convert ConstValue directly to Python bool; "
+            "use 'with sh.if_(cond):' or 'if sh.constexpr(cond):'"
+        )
+
+    __hash__ = object.__hash__
+
+    def _validate_numeric_operand(self, other):
+        if isinstance(other, ConstValue):
+            if self._is_int() and other._is_int():
+                return other.value
+            if self._is_float() and other._is_float():
+                return other.value
+            return None
+        if isinstance(other, bool):
+            return None
+        if self._is_int():
+            if isinstance(other, numbers.Integral):
+                return int(other)
+            return None
+        if self._is_float():
+            if isinstance(other, numbers.Real):
+                return float(other)
+            return None
+        return None
+
+    def __invert__(self):
+        if self._is_bool():
+            return ConstValue(self._sh, self._sh.Bool, not self.value)
+        dtype_name = self._dtype_factory._get_dtype().__name__
+        raise TypeError(
+            f"bad operand type for unary ~: 'ConstValue({dtype_name})'"
+        )
+
+    def __neg__(self):
+        if self._is_bool():
+            raise TypeError("bad operand type for unary -: 'ConstValue(Bool)'")
+        return ConstValue(self._sh, self._dtype_factory, -self.value)
+
+    def __pos__(self):
+        if self._is_bool():
+            raise TypeError("bad operand type for unary +: 'ConstValue(Bool)'")
+        return ConstValue(self._sh, self._dtype_factory, +self.value)
+
+    def _binop(self, rhs, op_fn, is_div=False):
+        if self._is_bool():
+            return NotImplemented
+        if isinstance(rhs, base.BaseType):
+            return op_fn(self._to_runtime(), rhs)
+        rhs_val = self._validate_numeric_operand(rhs)
+        if rhs_val is None:
+            return NotImplemented
+        if is_div:
+            res = (
+                int(self.value / rhs_val)
+                if self._is_int()
+                else float(self.value / rhs_val)
+            )
+        else:
+            res = op_fn(self.value, rhs_val)
+        return ConstValue(self._sh, self._dtype_factory, res)
+
+    def _rbinop(self, lhs, op_fn, is_div=False):
+        if self._is_bool():
+            return NotImplemented
+        if isinstance(lhs, base.BaseType):
+            return op_fn(lhs, self._to_runtime())
+        lhs_val = self._validate_numeric_operand(lhs)
+        if lhs_val is None:
+            return NotImplemented
+        if is_div:
+            res = (
+                int(lhs_val / self.value)
+                if self._is_int()
+                else float(lhs_val / self.value)
+            )
+        else:
+            res = op_fn(lhs_val, self.value)
+        return ConstValue(self._sh, self._dtype_factory, res)
+
+    def __add__(self, rhs):
+        return self._binop(rhs, operator.add)
+
+    def __radd__(self, lhs):
+        return self._rbinop(lhs, operator.add)
+
+    def __sub__(self, rhs):
+        return self._binop(rhs, operator.sub)
+
+    def __rsub__(self, lhs):
+        return self._rbinop(lhs, operator.sub)
+
+    def __mul__(self, rhs):
+        return self._binop(rhs, operator.mul)
+
+    def __rmul__(self, lhs):
+        return self._rbinop(lhs, operator.mul)
+
+    def __truediv__(self, rhs):
+        return self._binop(rhs, operator.truediv, is_div=True)
+
+    def __rtruediv__(self, lhs):
+        return self._rbinop(lhs, operator.truediv, is_div=True)
+
+    def _compare(self, rhs, op_str, op_fn):
+        if self._is_bool():
+            if op_str not in ('==', '!='):
+                raise TypeError(
+                    f"'{op_str}' not supported for 'ConstValue(Bool)'"
+                )
+            if isinstance(rhs, bool):
+                return ConstValue(
+                    self._sh, self._sh.Bool, op_fn(self.value, rhs)
+                )
+            if isinstance(rhs, ConstValue) and rhs._is_bool():
+                return ConstValue(
+                    self._sh, self._sh.Bool, op_fn(self.value, rhs.value)
+                )
+            if isinstance(rhs, Bool):
+                return self._sh._instantiate_dtype(
+                    Bool, f'{self} {op_str} {rhs}'
+                )
+            raise TypeError(
+                f"'{op_str}' not supported between 'ConstValue(Bool)' "
+                f"and '{type(rhs).__name__}'"
+            )
+
+        if isinstance(rhs, base.BaseType):
+            return op_fn(self._to_runtime(), rhs)
+        rhs_val = self._validate_numeric_operand(rhs)
+        if rhs_val is None:
+            dtype_name = self._dtype_factory._get_dtype().__name__
+            raise TypeError(
+                f"'{op_str}' not supported between "
+                f"'ConstValue({dtype_name})' and '{type(rhs).__name__}'"
+            )
+        return ConstValue(
+            self._sh, self._sh.Bool, op_fn(self.value, rhs_val)
+        )
+
+    def __eq__(self, rhs):
+        return self._compare(rhs, '==', operator.eq)
+
+    def __ne__(self, rhs):
+        return self._compare(rhs, '!=', operator.ne)
+
+    def __lt__(self, rhs):
+        return self._compare(rhs, '<', operator.lt)
+
+    def __le__(self, rhs):
+        return self._compare(rhs, '<=', operator.le)
+
+    def __gt__(self, rhs):
+        return self._compare(rhs, '>', operator.gt)
+
+    def __ge__(self, rhs):
+        return self._compare(rhs, '>=', operator.ge)
+
 

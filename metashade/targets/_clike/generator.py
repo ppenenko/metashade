@@ -15,10 +15,44 @@
 import inspect
 import types
 import re
+import metashade.targets._base.dtypes as base_dtypes
 import metashade.targets._base.generator as base
-from . import arrays, context, struct
+from . import arrays, context, dtypes, struct
+
+
+def _format_constexpr_slug(value) -> str:
+    """Format a validated constexpr Python value as a target-safe identifier slug."""
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+    if isinstance(value, int):
+        return f'neg{-value}' if value < 0 else str(value)
+    if isinstance(value, float):
+        s = str(value)
+        if s.startswith('-'):
+            s = 'neg' + s[1:]
+        return s.replace('.', 'p').replace('-', 'm').replace('+', 'p')
+    raise TypeError(
+        f"Unsupported constexpr value type: '{type(value).__name__}'"
+    )
+
+
+def _mangle_specialization_name(base_name: str, ordered_bindings) -> str:
+    """Generate a deterministic, GLSL/HLSL/OSL-safe mangled name.
+
+    Uses single underscores between components to avoid consecutive
+    underscores (``__``), which are reserved in GLSL.
+    """
+    parts = [base_name.rstrip('_') or base_name]
+    for param_name, val in ordered_bindings:
+        parts.append(f'{param_name}_{_format_constexpr_slug(val)}')
+    return '_'.join(parts)
+
 
 class Generator(base.Generator):
+    def __init__(self, file_):
+        super().__init__(file_)
+        self._instantiations = {}
+
     def _format_struct_ctor(self, type_name, member_strs):
         """Format a struct constructor expression.
 
@@ -34,6 +68,10 @@ class Generator(base.Generator):
         """Create an input parameter type for function signatures"""
         return context.In(base_type, default=default)
 
+    def ConstExpr(self, base_type, default=None, value=None):
+        """Create a constexpr-eligible input parameter for function signatures"""
+        return context.ConstExpr(base_type, default=default, value=value)
+
     def Out(self, base_type):
         """Create an output parameter type for function signatures"""
         return context.Out(base_type)
@@ -41,6 +79,41 @@ class Generator(base.Generator):
     def InOut(self, base_type):
         """Create an input-output parameter type for function signatures"""
         return context.InOut(base_type)
+
+    def is_constexpr(self, value) -> bool:
+        """Return True if ``value`` is known at shader generation time."""
+        return isinstance(value, (dtypes.ConstValue, bool, int, float))
+
+    def constexpr(self, condition) -> bool:
+        """Evaluate a generation-time condition as a Python ``bool``.
+
+        Raises ``TypeError`` if ``condition`` is a runtime Metashade value.
+        """
+        if isinstance(condition, dtypes.ConstValue):
+            return bool(condition.value)
+        if isinstance(condition, (bool, int, float)):
+            return bool(condition)
+        raise TypeError(
+            f"sh.constexpr() requires a compile-time value, "
+            f"got '{type(condition).__name__}'"
+        )
+
+    def __setattr__(self, name, value):
+        if (
+            not name.startswith('_')
+            and not isinstance(value, self._DtypeFactory)
+        ):
+            lvalue = getattr(self, name, None)
+            if isinstance(lvalue, dtypes.ConstValue):
+                raise TypeError(
+                    f"Cannot assign to constexpr symbol '{name}'"
+                )
+            if (
+                isinstance(value, dtypes.ConstValue)
+                and not isinstance(lvalue, base_dtypes.BaseType)
+            ):
+                value = value._to_runtime()
+        super().__setattr__(name, value)
 
     def struct(self, name, emit=True):
         return struct.StructDef(self, name, emit=emit)
@@ -63,6 +136,8 @@ class Generator(base.Generator):
         return array_class
 
     def include(self, file_path : str):
+        if self._is_suppressed:
+            return
         self._emit(f'#include "{file_path}"\n')
 
     def if_(self, condition):
@@ -83,14 +158,16 @@ class Generator(base.Generator):
         self._emit(f'// {comment}\n')
 
     def _resolve_annotation(self, annotation: str):
-        match = re.match(r'^(Out|InOut)\[(.+)\]$', annotation)
+        match = re.match(r'^(Out|InOut|ConstExpr)\[(.+)\]$', annotation)
         if match:
             qualifier_str, inner_type_name = match.groups()
             inner_type = getattr(self, inner_type_name)
             if qualifier_str == 'Out':
                 return self.Out(inner_type)
-            else:
+            elif qualifier_str == 'InOut':
                 return self.InOut(inner_type)
+            else:
+                return self.ConstExpr(inner_type)
 
         return getattr(self, annotation)
 
@@ -105,6 +182,9 @@ class Generator(base.Generator):
         
         # Check if there's a default value
         if param.default is not inspect.Parameter.empty:
+            if isinstance(resolved, context.In):
+                resolved.default = param.default
+                return resolved
             if isinstance(resolved, context.Param):
                 raise ValueError(
                     f"Parameter '{param.name}' cannot have"
@@ -117,8 +197,8 @@ class Generator(base.Generator):
         # No default - return as-is
         return resolved
 
-    def _instantiate_func(self, py_func):
-        name = py_func.__name__
+    def _instantiate_func(self, py_func, name=None, **constexpr_bindings):
+        base_name = py_func.__name__
         sig = inspect.signature(py_func)
         
         # Get return type
@@ -134,19 +214,69 @@ class Generator(base.Generator):
             if param_name == 'sh':
                 continue
             param_defs[param_name] = self._resolve_param(param)
-        
+
+        # Validate and bind any provided constexpr specialization arguments
+        for bind_name, bind_val in constexpr_bindings.items():
+            if bind_name not in param_defs:
+                raise TypeError(
+                    f"Unknown parameter '{bind_name}' for '{base_name}'"
+                )
+            param_def = param_defs[bind_name]
+            if not isinstance(param_def, context.ConstExpr):
+                raise TypeError(
+                    f"Parameter '{bind_name}' of '{base_name}' is not "
+                    f"a ConstExpr parameter"
+                )
+            param_def.value = dtypes.ConstValue.validate_value(
+                param_def.dtype_factory, bind_val, param_name=bind_name
+            )
+
+        # Order bound constexpr parameters deterministically by signature order
+        ordered_bindings = [
+            (pname, pdef.value)
+            for pname, pdef in param_defs.items()
+            if isinstance(pdef, context.ConstExpr) and pdef.is_bound
+        ]
+
+        if name is not None:
+            target_name = name
+        elif ordered_bindings:
+            target_name = _mangle_specialization_name(
+                base_name, ordered_bindings
+            )
+        else:
+            target_name = base_name
+
+        binding_key = tuple(
+            (pname, type(val), val) for pname, val in ordered_bindings
+        )
+        existing = self._instantiations.get(target_name)
+        if existing is not None and existing == (py_func, binding_key):
+            return self._globals[target_name]
+
         func_decl = context.FunctionDecl(
-            self, name, return_type, py_func.__doc__
+            self, target_name, return_type, py_func.__doc__
         )
         with func_decl._init_param_defs(**param_defs):
-            # Get parameter instances from the function declaration's scope
+            # Get parameter instances (ConstValue for bound ConstExpr params,
+            # runtime BaseType for unbound/runtime params)
             params = {pname: getattr(self, pname) for pname in param_defs.keys()}
             # Generate the function body by calling the Python function
             py_func(sh=self, **params)
 
-    def instantiate(self, py_obj):
+        self._instantiations[target_name] = (py_func, binding_key)
+        return self._globals[target_name]
+
+    def instantiate(self, py_obj, name: str = None, **constexpr_bindings):
         if isinstance(py_obj, types.FunctionType):
-            self._instantiate_func(py_obj)
+            return self._instantiate_func(
+                py_obj, name=name, **constexpr_bindings
+            )
         elif isinstance(py_obj, types.ModuleType):
+            if name is not None or constexpr_bindings:
+                raise TypeError(
+                    "Explicit name and constexpr bindings are only supported "
+                    "when instantiating a single function"
+                )
             for func in py_obj._metashade_exports.values():
                 self._instantiate_func(func)
