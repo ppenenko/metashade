@@ -1,0 +1,14 @@
+// 3D simplex noise in [-1, 1], matching OSL's noise("simplex", point).
+// 
+// Args:
+// position: 3D input position
+//
+float simplex3d(vector position)
+{
+	return (float)noise("simplex", point(position));
+}
+
+shader main()
+{
+}
+

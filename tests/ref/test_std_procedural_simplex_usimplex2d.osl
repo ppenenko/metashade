@@ -1,0 +1,20 @@
+struct Float2
+{
+	float x;
+	float y;
+};
+
+// 2D unsigned simplex noise in [0, 1], matching OSL's noise("usimplex", x, y).
+// 
+// Args:
+// texcoord: 2D input coordinates
+//
+float usimplex2d(Float2 texcoord)
+{
+	return (float)noise("usimplex", texcoord.x, texcoord.y);
+}
+
+shader main()
+{
+}
+

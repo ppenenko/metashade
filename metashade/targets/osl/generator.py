@@ -31,6 +31,15 @@ class Generator(clike.Generator):
 
     entry_point = shader
 
+    @staticmethod
+    def _format_noise_args(args):
+        return [
+            f'point({arg})'
+            if isinstance(arg, dtypes.Float3) and not isinstance(arg, dtypes.Point3f)
+            else str(arg)
+            for arg in args
+        ]
+
     def hashnoise(self, *args, return_type=None):
         """Emit a call to OSL's built-in ``hashnoise(...)`` function.
 
@@ -42,15 +51,28 @@ class Generator(clike.Generator):
         """
         dtype_factory = self.Float if return_type is None else return_type
         dtype_cls = dtype_factory._get_dtype()
-        formatted_args = [
-            f'point({arg})'
-            if isinstance(arg, dtypes.Float3) and not isinstance(arg, dtypes.Point3f)
-            else str(arg)
-            for arg in args
-        ]
-        arg_str = ', '.join(formatted_args)
+        arg_str = ', '.join(self._format_noise_args(args))
         type_name = dtype_cls._get_target_type_name()
         return self._instantiate_dtype(
             dtype_cls,
             f'({type_name})hashnoise({arg_str})'
+        )
+
+    def noise(self, noise_type: str, *args, return_type=None):
+        """Emit a call to OSL's built-in ``noise(type, ...)`` function.
+
+        OSL overloads ``noise`` by return type (``float``, ``color``,
+        ``vector``, ``point``, ``normal``), so an explicit cast prefix is
+        emitted to disambiguate polymorphic expressions.  3D ``vector``
+        arguments (``Float3``) are converted with ``point(...)`` to match
+        OSL's ``noise(string, point)`` signature.
+        """
+        dtype_factory = self.Float if return_type is None else return_type
+        dtype_cls = dtype_factory._get_dtype()
+        formatted_args = [f'"{noise_type}"', *self._format_noise_args(args)]
+        arg_str = ', '.join(formatted_args)
+        type_name = dtype_cls._get_target_type_name()
+        return self._instantiate_dtype(
+            dtype_cls,
+            f'({type_name})noise({arg_str})'
         )

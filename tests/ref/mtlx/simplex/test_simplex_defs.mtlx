@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_simplex2d_float" node="simplex2d" doc="2D simplex noise in [-1, 1], matching OSL's noise(&quot;simplex&quot;, x, y)." nodegroup="procedural2d">
+    <input name="texcoord" type="vector2" doc="Input parameter texcoord" defaultgeomprop="UV0" />
+    <output name="out" type="float" doc="2D simplex noise in [-1, 1], matching OSL's noise(&quot;simplex&quot;, x, y)." />
+  </nodedef>
+  <nodedef name="ND_simplex3d_float" node="simplex3d" doc="3D simplex noise in [-1, 1], matching OSL's noise(&quot;simplex&quot;, point)." nodegroup="procedural3d">
+    <input name="position" type="vector3" doc="Input parameter position" defaultgeomprop="Pobject" />
+    <output name="out" type="float" doc="3D simplex noise in [-1, 1], matching OSL's noise(&quot;simplex&quot;, point)." />
+  </nodedef>
+  <nodedef name="ND_usimplex2d_float" node="usimplex2d" doc="2D unsigned simplex noise in [0, 1], matching OSL's noise(&quot;usimplex&quot;, x, y)." nodegroup="procedural2d">
+    <input name="texcoord" type="vector2" doc="Input parameter texcoord" defaultgeomprop="UV0" />
+    <output name="out" type="float" doc="2D unsigned simplex noise in [0, 1], matching OSL's noise(&quot;usimplex&quot;, x, y)." />
+  </nodedef>
+  <nodedef name="ND_usimplex3d_float" node="usimplex3d" doc="3D unsigned simplex noise in [0, 1], matching OSL's noise(&quot;usimplex&quot;, point)." nodegroup="procedural3d">
+    <input name="position" type="vector3" doc="Input parameter position" defaultgeomprop="Pobject" />
+    <output name="out" type="float" doc="3D unsigned simplex noise in [0, 1], matching OSL's noise(&quot;usimplex&quot;, point)." />
+  </nodedef>
+</materialx>

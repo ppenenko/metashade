@@ -1,0 +1,60 @@
+// 2D simplex noise in [-1, 1], matching OSL's noise("simplex", x, y).
+// 
+// Args:
+// texcoord: 2D input coordinates
+//
+float simplex2d(vector2 texcoord)
+{
+	return (float)noise("simplex", texcoord.x, texcoord.y);
+}
+
+void mx_simplex2d_float(vector2 texcoord, output float out_)
+{
+	out_ = simplex2d(texcoord);
+}
+
+// 3D simplex noise in [-1, 1], matching OSL's noise("simplex", point).
+// 
+// Args:
+// position: 3D input position
+//
+float simplex3d(vector position)
+{
+	return (float)noise("simplex", point(position));
+}
+
+void mx_simplex3d_float(vector position, output float out_)
+{
+	out_ = simplex3d(position);
+}
+
+// 2D unsigned simplex noise in [0, 1], matching OSL's noise("usimplex", x, y).
+// 
+// Args:
+// texcoord: 2D input coordinates
+//
+float usimplex2d(vector2 texcoord)
+{
+	return (float)noise("usimplex", texcoord.x, texcoord.y);
+}
+
+void mx_usimplex2d_float(vector2 texcoord, output float out_)
+{
+	out_ = usimplex2d(texcoord);
+}
+
+// 3D unsigned simplex noise in [0, 1], matching OSL's noise("usimplex", point).
+// 
+// Args:
+// position: 3D input position
+//
+float usimplex3d(vector position)
+{
+	return (float)noise("usimplex", point(position));
+}
+
+void mx_usimplex3d_float(vector position, output float out_)
+{
+	out_ = usimplex3d(position);
+}
+
