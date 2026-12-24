@@ -1,0 +1,21 @@
+struct Float2
+{
+	float x;
+	float y;
+};
+
+// 2D periodic Perlin noise in [0, 1], matching OSL's pnoise(x, y, px, py).
+// 
+// Args:
+// texcoord: 2D input coordinates
+// period: 2D repetition period along each axis
+//
+float pnoise2d(Float2 texcoord, Float2 period)
+{
+	return (float)pnoise(texcoord.x, texcoord.y, period.x, period.y);
+}
+
+shader main()
+{
+}
+

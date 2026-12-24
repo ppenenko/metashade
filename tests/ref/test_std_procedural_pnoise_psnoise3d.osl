@@ -1,0 +1,15 @@
+// 3D signed periodic Perlin noise in [-1, 1], matching OSL's psnoise(P, Pperiod).
+// 
+// Args:
+// position: 3D input position
+// period: 3D repetition period along each axis
+//
+float psnoise3d(vector position, vector period)
+{
+	return (float)psnoise(point(position), point(period));
+}
+
+shader main()
+{
+}
+

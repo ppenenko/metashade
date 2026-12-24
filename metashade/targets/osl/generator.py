@@ -31,14 +31,14 @@ class Generator(clike.Generator):
 
     entry_point = shader
 
-    def hashnoise(self, *args, return_type=None):
-        """Emit a call to OSL's built-in ``hashnoise(...)`` function.
+    def _noise_call(self, func_name: str, *args, return_type=None):
+        """Emit a call to an OSL built-in noise function.
 
-        OSL overloads ``hashnoise`` by return type (``float``, ``color``,
+        OSL overloads noise functions by return type (``float``, ``color``,
         ``vector``, ``point``, ``normal``), so an explicit cast prefix is
         emitted to disambiguate polymorphic expressions.  3D ``vector``
         arguments (``Float3``) are converted with ``point(...)`` to match
-        OSL's ``hashnoise(point)`` signature.
+        OSL's ``point``-typed noise signatures.
         """
         dtype_factory = self.Float if return_type is None else return_type
         dtype_cls = dtype_factory._get_dtype()
@@ -52,5 +52,18 @@ class Generator(clike.Generator):
         type_name = dtype_cls._get_target_type_name()
         return self._instantiate_dtype(
             dtype_cls,
-            f'({type_name})hashnoise({arg_str})'
+            f'({type_name}){func_name}({arg_str})'
         )
+
+    def hashnoise(self, *args, return_type=None):
+        """Emit a call to OSL's built-in ``hashnoise(...)`` function."""
+        return self._noise_call('hashnoise', *args, return_type=return_type)
+
+    def pnoise(self, *args, return_type=None):
+        """Emit a call to OSL's built-in ``pnoise(...)`` function."""
+        return self._noise_call('pnoise', *args, return_type=return_type)
+
+    def psnoise(self, *args, return_type=None):
+        """Emit a call to OSL's built-in ``psnoise(...)`` function."""
+        return self._noise_call('psnoise', *args, return_type=return_type)
+

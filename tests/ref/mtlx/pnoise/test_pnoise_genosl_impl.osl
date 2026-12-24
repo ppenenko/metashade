@@ -1,0 +1,64 @@
+// 2D periodic Perlin noise in [0, 1], matching OSL's pnoise(x, y, px, py).
+// 
+// Args:
+// texcoord: 2D input coordinates
+// period: 2D repetition period along each axis
+//
+float pnoise2d(vector2 texcoord, vector2 period)
+{
+	return (float)pnoise(texcoord.x, texcoord.y, period.x, period.y);
+}
+
+void mx_pnoise2d_float(vector2 texcoord, vector2 period, output float out_)
+{
+	out_ = pnoise2d(texcoord, period);
+}
+
+// 3D periodic Perlin noise in [0, 1], matching OSL's pnoise(P, Pperiod).
+// 
+// Args:
+// position: 3D input position
+// period: 3D repetition period along each axis
+//
+float pnoise3d(vector position, vector period)
+{
+	return (float)pnoise(point(position), point(period));
+}
+
+void mx_pnoise3d_float(vector position, vector period, output float out_)
+{
+	out_ = pnoise3d(position, period);
+}
+
+// 2D signed periodic Perlin noise in [-1, 1], matching OSL's psnoise(x, y, px, py).
+// 
+// Args:
+// texcoord: 2D input coordinates
+// period: 2D repetition period along each axis
+//
+float psnoise2d(vector2 texcoord, vector2 period)
+{
+	return (float)psnoise(texcoord.x, texcoord.y, period.x, period.y);
+}
+
+void mx_psnoise2d_float(vector2 texcoord, vector2 period, output float out_)
+{
+	out_ = psnoise2d(texcoord, period);
+}
+
+// 3D signed periodic Perlin noise in [-1, 1], matching OSL's psnoise(P, Pperiod).
+// 
+// Args:
+// position: 3D input position
+// period: 3D repetition period along each axis
+//
+float psnoise3d(vector position, vector period)
+{
+	return (float)psnoise(point(position), point(period));
+}
+
+void mx_psnoise3d_float(vector position, vector period, output float out_)
+{
+	out_ = psnoise3d(position, period);
+}
+

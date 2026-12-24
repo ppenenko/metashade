@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <implementation name="IM_pnoise2d_float_genosl" nodedef="ND_pnoise2d_float" target="genosl" file="test_pnoise_genosl_impl.osl" function="mx_pnoise2d_float" doc="2D periodic Perlin noise in [0, 1], matching OSL's pnoise(x, y, px, py)." />
+  <implementation name="IM_pnoise3d_float_genosl" nodedef="ND_pnoise3d_float" target="genosl" file="test_pnoise_genosl_impl.osl" function="mx_pnoise3d_float" doc="3D periodic Perlin noise in [0, 1], matching OSL's pnoise(P, Pperiod)." />
+  <implementation name="IM_psnoise2d_float_genosl" nodedef="ND_psnoise2d_float" target="genosl" file="test_pnoise_genosl_impl.osl" function="mx_psnoise2d_float" doc="2D signed periodic Perlin noise in [-1, 1], matching OSL's psnoise(x, y, px, py)." />
+  <implementation name="IM_psnoise3d_float_genosl" nodedef="ND_psnoise3d_float" target="genosl" file="test_pnoise_genosl_impl.osl" function="mx_psnoise3d_float" doc="3D signed periodic Perlin noise in [-1, 1], matching OSL's psnoise(P, Pperiod)." />
+</materialx>

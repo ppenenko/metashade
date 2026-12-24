@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_pnoise2d_float" node="pnoise2d" doc="2D periodic Perlin noise in [0, 1], matching OSL's pnoise(x, y, px, py)." nodegroup="procedural2d">
+    <input name="texcoord" type="vector2" doc="Input parameter texcoord" defaultgeomprop="UV0" />
+    <input name="period" type="vector2" doc="Input parameter period" value="4.0, 4.0" />
+    <output name="out" type="float" doc="2D periodic Perlin noise in [0, 1], matching OSL's pnoise(x, y, px, py)." />
+  </nodedef>
+  <nodedef name="ND_pnoise3d_float" node="pnoise3d" doc="3D periodic Perlin noise in [0, 1], matching OSL's pnoise(P, Pperiod)." nodegroup="procedural3d">
+    <input name="position" type="vector3" doc="Input parameter position" defaultgeomprop="Pobject" />
+    <input name="period" type="vector3" doc="Input parameter period" value="4.0, 4.0, 4.0" />
+    <output name="out" type="float" doc="3D periodic Perlin noise in [0, 1], matching OSL's pnoise(P, Pperiod)." />
+  </nodedef>
+  <nodedef name="ND_psnoise2d_float" node="psnoise2d" doc="2D signed periodic Perlin noise in [-1, 1], matching OSL's psnoise(x, y, px, py)." nodegroup="procedural2d">
+    <input name="texcoord" type="vector2" doc="Input parameter texcoord" defaultgeomprop="UV0" />
+    <input name="period" type="vector2" doc="Input parameter period" value="4.0, 4.0" />
+    <output name="out" type="float" doc="2D signed periodic Perlin noise in [-1, 1], matching OSL's psnoise(x, y, px, py)." />
+  </nodedef>
+  <nodedef name="ND_psnoise3d_float" node="psnoise3d" doc="3D signed periodic Perlin noise in [-1, 1], matching OSL's psnoise(P, Pperiod)." nodegroup="procedural3d">
+    <input name="position" type="vector3" doc="Input parameter position" defaultgeomprop="Pobject" />
+    <input name="period" type="vector3" doc="Input parameter period" value="4.0, 4.0, 4.0" />
+    <output name="out" type="float" doc="3D signed periodic Perlin noise in [-1, 1], matching OSL's psnoise(P, Pperiod)." />
+  </nodedef>
+</materialx>
