@@ -21,38 +21,53 @@ from . import dtypes
 class Param:
     """Base class for function parameter definitions.
     
-    Used directly in function signatures to specify parameter direction.
+    Used directly in function signatures to specify parameter direction
+    and flat qualifiers such as ``constexpr``.
     """
     _direction_str: str = ""  # "" for in, "out", "inout"
     
-    def __init__(self, dtype_factory):
+    def __init__(self, dtype_factory, *, constexpr: bool = False):
+        if not isinstance(constexpr, bool):
+            raise TypeError(
+                f"constexpr must be a bool, got '{type(constexpr).__name__}'"
+            )
         self.dtype_factory = dtype_factory
+        self.constexpr = constexpr
     
     @property
     def direction_str(self):
         return self._direction_str
 
+    @property
+    def is_bound(self) -> bool:
+        return False
+
 
 class In(Param):
-    """Input parameter - supports default values."""
-    
-    def __init__(self, dtype_factory, *, default=None):
-        super().__init__(dtype_factory)
-        self.default = default
+    """Input parameter - supports default values and constexpr specialization.
 
-
-class ConstExpr(In):
-    """Input parameter eligible for generation-time specialization.
-
-    When ``value`` is bound (directly or via ``sh.instantiate(..., p=val)``),
-    the parameter is omitted from the emitted target function signature and
-    replaced by a compile-time ``ConstValue`` inside the function body.
-    When unbound (``value is None``), it behaves as a normal runtime ``In``
-    parameter.
+    When ``constexpr=True`` and ``value`` is bound (directly or via
+    ``sh.instantiate(..., p=val)``), the parameter is omitted from the
+    emitted target function signature and replaced by a compile-time
+    ``ConstValue`` inside the function body. When unbound (``value is None``),
+    it behaves as a normal runtime ``In`` parameter.
     """
-
-    def __init__(self, dtype_factory, *, default=None, value=None):
-        super().__init__(dtype_factory, default=default)
+    
+    def __init__(
+        self,
+        dtype_factory,
+        *,
+        default=None,
+        constexpr: bool = False,
+        value=None,
+    ):
+        super().__init__(dtype_factory, constexpr=constexpr)
+        if value is not None and not constexpr:
+            raise ValueError(
+                "Cannot bind a compile-time value on a non-constexpr parameter; "
+                "pass constexpr=True"
+            )
+        self.default = default
         self.value = (
             dtypes.ConstValue.validate_value(dtype_factory, value)
             if value is not None
@@ -61,17 +76,31 @@ class ConstExpr(In):
 
     @property
     def is_bound(self) -> bool:
-        return self.value is not None
+        return self.constexpr and self.value is not None
 
 
 class Out(Param):
     """Output parameter."""
     _direction_str = "out"
 
+    def __init__(self, dtype_factory, *, constexpr: bool = False):
+        super().__init__(dtype_factory, constexpr=constexpr)
+        if constexpr:
+            raise NotImplementedError(
+                "constexpr=True is not yet supported on Out parameters"
+            )
+
 
 class InOut(Param):
     """Input-output parameter."""
     _direction_str = "inout"
+
+    def __init__(self, dtype_factory, *, constexpr: bool = False):
+        super().__init__(dtype_factory, constexpr=constexpr)
+        if constexpr:
+            raise NotImplementedError(
+                "constexpr=True is not yet supported on InOut parameters"
+            )
 
 class FunctionDecl:
     '''
@@ -121,7 +150,7 @@ class FunctionDecl:
         return {
             name: param
             for name, param in self._param_defs.items()
-            if not (isinstance(param, ConstExpr) and param.is_bound)
+            if not param.is_bound
         }
 
     def _emit_signature(self):
@@ -129,7 +158,7 @@ class FunctionDecl:
         self._sh._emit_indent()
         self._sh._emit(f'{self._format_return_type()} {self._name}(')
         
-        # Emit the argument declarations (bound ConstExpr params are omitted)
+        # Emit the argument declarations (bound constexpr params are omitted)
         first = True
         for name, param in self._runtime_param_defs().items():
             if first:
@@ -227,7 +256,7 @@ class FunctionDef:
         # Create parameter instances from dtype factories
         self._parameters = {}
         for param_name, param_def in param_defs.items():
-            if isinstance(param_def, ConstExpr) and param_def.is_bound:
+            if param_def.is_bound:
                 self._parameters[param_name] = dtypes.ConstValue(
                     sh, param_def.dtype_factory, param_def.value
                 )

@@ -23,8 +23,8 @@ def eval_surface(
     sh,
     base_color: 'Float3',
     ior: 'Float',
-    thin_walled: 'ConstExpr[Bool]' = False,
-    closure_type: 'ConstExpr[Int]' = 0,
+    thin_walled: 'In(Bool, constexpr=True)' = False,
+    closure_type: 'In(Int, constexpr=True)' = 0,
 ) -> 'Float3':
     """Dual-mode surface evaluator modeled after thin_walled + closure_type."""
     sh.result = sh.Float3(0.0)
@@ -49,10 +49,10 @@ def eval_surface(
 def scale_and_bias(
     sh,
     x: 'Float',
-    scale: 'ConstExpr[Float]' = 1.0,
-    invert: 'ConstExpr[Bool]' = False,
+    scale: 'In(Float, constexpr=True)' = 1.0,
+    invert: 'In(Bool, constexpr=True)' = False,
 ) -> 'Float':
-    """Dual-mode function exercising ConstExpr[Float] folding and ~invert."""
+    """Dual-mode function exercising In(Float, constexpr=True) folding and ~invert."""
     sh.gain = scale * 2.0 + 0.5
     sh.res = sh.gain * x
     with sh.if_(~invert):
@@ -124,16 +124,16 @@ class TestConstExprSpecialization:
 
     @ctx_cls_hgo
     def test_constexpr_float_and_function_context(self, ctx_cls):
-        """ConstExpr[Float] folding and sh.ConstExpr() inside sh.function()."""
+        """In[Float, constexpr=True] folding and sh.In(..., constexpr=True) inside sh.function()."""
         ctx = ctx_cls()
         with ctx as sh:
             sh.instantiate(scale_and_bias)
             fn_spec = sh.instantiate(scale_and_bias, scale=1.5, invert=True)
 
-            # Direct sh.function() usage with bound and unbound ConstExpr
+            # Direct sh.function() usage with bound and unbound constexpr In
             with sh.function('direct_bound', sh.Float)(
                 x=sh.Float,
-                flag=sh.ConstExpr(sh.Bool, value=True),
+                flag=sh.In(sh.Bool, constexpr=True, value=True),
             ):
                 with sh.if_(sh.flag):
                     sh.return_(sh.x * 2.0)
@@ -142,7 +142,7 @@ class TestConstExprSpecialization:
 
             with sh.function('direct_unbound', sh.Float)(
                 x=sh.Float,
-                flag=sh.ConstExpr(sh.Bool),
+                flag=sh.In(sh.Bool, constexpr=True),
             ):
                 with sh.if_(sh.flag):
                     sh.return_(sh.x * 2.0)
@@ -167,8 +167,8 @@ class TestConstExprControlFlow:
             with sh.function('nested_mix', sh.Float)(
                 x=sh.Float,
                 rt_flag=sh.Bool,
-                outer_const=sh.ConstExpr(sh.Bool, value=True),
-                dead_const=sh.ConstExpr(sh.Bool, value=False),
+                outer_const=sh.In(sh.Bool, constexpr=True, value=True),
+                dead_const=sh.In(sh.Bool, constexpr=True, value=False),
             ):
                 sh.acc = sh.Float(0.0)
 
@@ -232,7 +232,7 @@ class TestConstExprControlFlow:
         with ctx_cls(no_file=True) as sh:
             with sh.function('bad_cond', sh.Float)(
                 x=sh.Float,
-                mode=sh.ConstExpr(sh.Int, value=1),
+                mode=sh.In(sh.Int, constexpr=True, value=1),
             ):
                 with pytest.raises(TypeError, match="ConstValue\\(Int\\)"):
                     with sh.if_(sh.mode):
@@ -250,7 +250,7 @@ class TestConstExprPythonicHelpers:
         def structural_dispatch(
             sh,
             x: 'Float',
-            use_fast: 'ConstExpr[Bool]' = False,
+            use_fast: 'In(Bool, constexpr=True)' = False,
         ) -> 'Float':
             if sh.is_constexpr(use_fast):
                 if sh.constexpr(use_fast):
@@ -287,9 +287,9 @@ class TestConstExprPythonicHelpers:
                 rt_b=sh.Bool,
                 rt_i=sh.Int,
                 rt_f=sh.Float,
-                ce_b=sh.ConstExpr(sh.Bool, value=True),
-                ce_i=sh.ConstExpr(sh.Int, value=2),
-                ce_f=sh.ConstExpr(sh.Float, value=0.0),
+                ce_b=sh.In(sh.Bool, constexpr=True, value=True),
+                ce_i=sh.In(sh.Int, constexpr=True, value=2),
+                ce_f=sh.In(sh.Float, constexpr=True, value=0.0),
             ):
                 # is_constexpr
                 assert sh.is_constexpr(sh.ce_b) is True
@@ -343,9 +343,9 @@ class TestConstValueOperations:
                 x=sh.Float,
                 n=sh.Int,
                 v=sh.Float3,
-                ce_b=sh.ConstExpr(sh.Bool, value=True),
-                ce_i=sh.ConstExpr(sh.Int, value=6),
-                ce_f=sh.ConstExpr(sh.Float, value=2.5),
+                ce_b=sh.In(sh.Bool, constexpr=True, value=True),
+                ce_i=sh.In(sh.Int, constexpr=True, value=6),
+                ce_f=sh.In(sh.Float, constexpr=True, value=2.5),
             ):
                 # Compile-time arithmetic folding
                 assert (sh.ce_i + 4).value == 10
@@ -396,7 +396,7 @@ class TestConstValueOperations:
                 sh.local_v = sh.v
                 sh.local_v *= sh.ce_f
 
-                # Cannot mutate a bound ConstExpr parameter
+                # Cannot mutate a bound constexpr parameter
                 with pytest.raises(TypeError, match="Cannot assign to constexpr"):
                     sh.ce_f = sh.Float(1.0)
 
@@ -418,22 +418,73 @@ class TestConstValueOperations:
 
 
 class TestConstExprValidationErrors:
-    """Validation errors for invalid ConstExpr bindings."""
+    """Validation errors for invalid constexpr parameter qualifiers and bindings."""
 
     @ctx_cls_hgo
     def test_bind_non_constexpr_param_raises(self, ctx_cls):
-        """Binding a non-ConstExpr parameter raises TypeError."""
-        def fn(sh, x: 'Float', flag: 'ConstExpr[Bool]') -> 'Float':
-            sh.return_(x)
+        """Binding a non-constexpr parameter raises TypeError."""
+        def fn(
+            sh,
+            x: 'Float',
+            y: 'In(Float, constexpr=False)',
+            flag: 'In(Bool, constexpr=True)',
+        ) -> 'Float':
+            sh.return_(x + y)
 
         with ctx_cls(no_file=True) as sh:
-            with pytest.raises(TypeError, match="not a ConstExpr parameter"):
+            with pytest.raises(TypeError, match="not a constexpr parameter"):
                 sh.instantiate(fn, x=1.0)
+            with pytest.raises(TypeError, match="not a constexpr parameter"):
+                sh.instantiate(fn, y=1.0)
+
+    @ctx_cls_hgo
+    def test_flat_wrapper_qualifiers_and_errors(self, ctx_cls):
+        """Verify flat constexpr flag on In/Out/InOut and annotation validation."""
+        def fn_runtime_wrappers(
+            sh,
+            a: 'In[Float]',
+            b: 'Out(Float, constexpr=False)',
+            c: 'InOut(Float, constexpr=False)',
+        ):
+            b._ = a + c
+
+        with ctx_cls(no_file=True) as sh:
+            sh.instantiate(fn_runtime_wrappers)
+            assert not hasattr(sh, 'ConstExpr')
+
+            # Binding value without constexpr=True raises ValueError
+            with pytest.raises(ValueError, match="pass constexpr=True"):
+                sh.In(sh.Bool, value=True)
+
+            # Out/InOut accept constexpr=False, reject constexpr=True cleanly
+            assert sh.Out(sh.Float, constexpr=False).constexpr is False
+            assert sh.InOut(sh.Float, constexpr=False).constexpr is False
+            with pytest.raises(NotImplementedError, match="Out parameters"):
+                sh.Out(sh.Float, constexpr=True)
+            with pytest.raises(NotImplementedError, match="InOut parameters"):
+                sh.InOut(sh.Float, constexpr=True)
+
+            # String annotations enforce the same rules
+            def fn_bad_out(sh, o: 'Out(Float, constexpr=True)'):
+                pass
+
+            def fn_bad_flag(sh, x: 'In(Bool, bogus=True)'):
+                pass
+
+            def fn_bad_bool(sh, x: 'In(Bool, constexpr=1)'):
+                pass
+
+            with pytest.raises(NotImplementedError, match="Out parameters"):
+                sh.instantiate(fn_bad_out)
+            with pytest.raises(ValueError, match="Unknown parameter qualifier"):
+                sh.instantiate(fn_bad_flag)
+            with pytest.raises(ValueError, match="expected True or False"):
+                sh.instantiate(fn_bad_bool)
 
     @ctx_cls_hgo
     def test_bind_unknown_param_raises(self, ctx_cls):
         """Binding an unknown parameter name raises TypeError."""
-        def fn(sh, x: 'Float', flag: 'ConstExpr[Bool]') -> 'Float':
+        def fn(sh, x: 'Float', flag: 'In(Bool, constexpr=True)') -> 'Float':
             sh.return_(x)
 
         with ctx_cls(no_file=True) as sh:
@@ -445,9 +496,9 @@ class TestConstExprValidationErrors:
         """Binding values of the wrong Python type raises TypeError."""
         def fn(
             sh,
-            b: 'ConstExpr[Bool]',
-            i: 'ConstExpr[Int]',
-            f: 'ConstExpr[Float]',
+            b: 'In(Bool, constexpr=True)',
+            i: 'In(Int, constexpr=True)',
+            f: 'In(Float, constexpr=True)',
         ) -> 'Float':
             sh.return_(sh.Float(0.0))
 
@@ -474,8 +525,8 @@ class TestConstExprValidationErrors:
 
     @ctx_cls_hgo
     def test_unsupported_constexpr_dtype_raises(self, ctx_cls):
-        """Binding a ConstExpr with an unsupported dtype raises TypeError."""
-        def fn(sh, v: 'ConstExpr[Float3]') -> 'Float3':
+        """Binding a constexpr parameter with an unsupported dtype raises TypeError."""
+        def fn(sh, v: 'In(Float3, constexpr=True)') -> 'Float3':
             sh.return_(v)
 
         with ctx_cls(no_file=True) as sh:
@@ -496,7 +547,7 @@ class TestConstExprValidationErrors:
     @ctx_cls_hgo
     def test_explicit_name_collision_raises(self, ctx_cls):
         """Reusing an explicit target name for different bindings raises AttributeError."""
-        def fn(sh, x: 'Float', flag: 'ConstExpr[Bool]') -> 'Float':
+        def fn(sh, x: 'Float', flag: 'In(Bool, constexpr=True)') -> 'Float':
             sh.return_(x)
 
         with ctx_cls(no_file=True) as sh:

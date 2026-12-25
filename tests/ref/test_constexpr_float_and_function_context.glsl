@@ -1,5 +1,5 @@
 #version 450
-// Dual-mode function exercising ConstExpr[Float] folding and ~invert.
+// Dual-mode function exercising In(Float, constexpr=True) folding and ~invert.
 //
 float scale_and_bias(float x, float scale, bool invert)
 {
@@ -15,7 +15,7 @@ float scale_and_bias(float x, float scale, bool invert)
 	}
 }
 
-// Dual-mode function exercising ConstExpr[Float] folding and ~invert.
+// Dual-mode function exercising In(Float, constexpr=True) folding and ~invert.
 //
 float scale_and_bias_scale_1p5_invert_true(float x)
 {

@@ -301,7 +301,7 @@ class Bool(Scalar):
 
 
 class ConstValue:
-    """Compile-time scalar value bound to a Metashade ``ConstExpr`` parameter.
+    """Compile-time scalar value bound to a Metashade ``constexpr`` parameter.
 
     Operations with Python literals or other ``ConstValue`` instances fold at
     generation time into a new ``ConstValue``. Operations with runtime
@@ -311,12 +311,12 @@ class ConstValue:
 
     @staticmethod
     def validate_value(dtype_factory, value, param_name=None):
-        """Validate and normalize a Python value for a ``ConstExpr`` dtype."""
+        """Validate and normalize a Python value for a ``constexpr`` dtype."""
         dtype_cls = dtype_factory._get_dtype()
         prefix = (
-            f"ConstExpr parameter '{param_name}'"
+            f"constexpr parameter '{param_name}'"
             if param_name is not None
-            else 'ConstExpr'
+            else 'constexpr'
         )
         if issubclass(dtype_cls, Bool):
             if not isinstance(value, bool):

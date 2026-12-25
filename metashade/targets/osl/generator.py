@@ -20,11 +20,11 @@ class Generator(clike.Generator):
         super().__init__(file_)
         self._register_dtypes(dtypes.__name__)
 
-    def Out(self, base_type):
-        return context.Out(base_type)
+    def Out(self, base_type, *, constexpr: bool = False):
+        return context.Out(base_type, constexpr=constexpr)
 
-    def InOut(self, base_type):
-        return context.InOut(base_type)
+    def InOut(self, base_type, *, constexpr: bool = False):
+        return context.InOut(base_type, constexpr=constexpr)
 
     def shader(self, name : str):
         return context.ShaderDecl(self, name)

@@ -64,21 +64,19 @@ class Generator(base.Generator):
     def function(self, name : str, return_type = None, doc : str = None):
         return context.FunctionDecl(self, name, return_type, doc)
 
-    def In(self, base_type, default=None):
+    def In(self, base_type, default=None, *, constexpr: bool = False, value=None):
         """Create an input parameter type for function signatures"""
-        return context.In(base_type, default=default)
+        return context.In(
+            base_type, default=default, constexpr=constexpr, value=value
+        )
 
-    def ConstExpr(self, base_type, default=None, value=None):
-        """Create a constexpr-eligible input parameter for function signatures"""
-        return context.ConstExpr(base_type, default=default, value=value)
-
-    def Out(self, base_type):
+    def Out(self, base_type, *, constexpr: bool = False):
         """Create an output parameter type for function signatures"""
-        return context.Out(base_type)
+        return context.Out(base_type, constexpr=constexpr)
 
-    def InOut(self, base_type):
+    def InOut(self, base_type, *, constexpr: bool = False):
         """Create an input-output parameter type for function signatures"""
-        return context.InOut(base_type)
+        return context.InOut(base_type, constexpr=constexpr)
 
     def is_constexpr(self, value) -> bool:
         """Return True if ``value`` is known at shader generation time."""
@@ -158,18 +156,47 @@ class Generator(base.Generator):
         self._emit(f'// {comment}\n')
 
     def _resolve_annotation(self, annotation: str):
-        match = re.match(r'^(Out|InOut|ConstExpr)\[(.+)\]$', annotation)
-        if match:
-            qualifier_str, inner_type_name = match.groups()
-            inner_type = getattr(self, inner_type_name)
-            if qualifier_str == 'Out':
-                return self.Out(inner_type)
-            elif qualifier_str == 'InOut':
-                return self.InOut(inner_type)
-            else:
-                return self.ConstExpr(inner_type)
+        text = annotation.strip()
+        # Bracket syntax for direction-only wrappers: 'In[Float]', 'Out[Float]', 'InOut[Float]'
+        bracket_match = re.match(r'^(In|Out|InOut)\[([^\[\],]+)\]$', text)
+        if bracket_match:
+            qualifier_str, inner_type_name = bracket_match.groups()
+            inner_type = getattr(self, inner_type_name.strip())
+            return getattr(self, qualifier_str)(inner_type)
 
-        return getattr(self, annotation)
+        # Call syntax for flat parameter qualifiers (valid Python syntax):
+        # 'In(Bool, constexpr=True)', 'Out(Float, constexpr=False)', etc.
+        call_match = re.match(r'^(In|Out|InOut)\((.+)\)$', text)
+        if call_match:
+            qualifier_str, args_str = call_match.groups()
+            parts = [part.strip() for part in args_str.split(',')]
+            inner_type = getattr(self, parts[0])
+            flags = {}
+            for flag_expr in parts[1:]:
+                if '=' not in flag_expr:
+                    raise ValueError(
+                        f"Invalid parameter qualifier '{flag_expr}' in "
+                        f"annotation '{annotation}'; expected 'key=value'"
+                    )
+                key, raw_val = (s.strip() for s in flag_expr.split('=', 1))
+                if key == 'constexpr':
+                    if raw_val == 'True':
+                        flags['constexpr'] = True
+                    elif raw_val == 'False':
+                        flags['constexpr'] = False
+                    else:
+                        raise ValueError(
+                            f"Invalid value '{raw_val}' for 'constexpr' in "
+                            f"annotation '{annotation}'; expected True or False"
+                        )
+                else:
+                    raise ValueError(
+                        f"Unknown parameter qualifier '{key}' in "
+                        f"annotation '{annotation}'"
+                    )
+            return getattr(self, qualifier_str)(inner_type, **flags)
+
+        return getattr(self, text)
 
     def _resolve_param(self, param: inspect.Parameter):
         """Resolve a function parameter to a Param instance."""
@@ -222,10 +249,10 @@ class Generator(base.Generator):
                     f"Unknown parameter '{bind_name}' for '{base_name}'"
                 )
             param_def = param_defs[bind_name]
-            if not isinstance(param_def, context.ConstExpr):
+            if not (isinstance(param_def, context.Param) and param_def.constexpr):
                 raise TypeError(
                     f"Parameter '{bind_name}' of '{base_name}' is not "
-                    f"a ConstExpr parameter"
+                    f"a constexpr parameter"
                 )
             param_def.value = dtypes.ConstValue.validate_value(
                 param_def.dtype_factory, bind_val, param_name=bind_name
@@ -235,7 +262,7 @@ class Generator(base.Generator):
         ordered_bindings = [
             (pname, pdef.value)
             for pname, pdef in param_defs.items()
-            if isinstance(pdef, context.ConstExpr) and pdef.is_bound
+            if isinstance(pdef, context.Param) and pdef.is_bound
         ]
 
         if name is not None:
@@ -258,7 +285,7 @@ class Generator(base.Generator):
             self, target_name, return_type, py_func.__doc__
         )
         with func_decl._init_param_defs(**param_defs):
-            # Get parameter instances (ConstValue for bound ConstExpr params,
+            # Get parameter instances (ConstValue for bound constexpr params,
             # runtime BaseType for unbound/runtime params)
             params = {pname: getattr(self, pname) for pname in param_defs.keys()}
             # Generate the function body by calling the Python function
