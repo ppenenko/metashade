@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_metashade_gltf_pbr_bsdf" node="metashade_gltf_pbr_bsdf" doc="Metashade glTF PBR BSDF">
+    <input name="base_color" type="color3" doc="Input parameter base_color" />
+    <input name="metallic" type="float" doc="Input parameter metallic" />
+    <input name="roughness" type="float" doc="Input parameter roughness" />
+    <input name="normal" type="vector3" doc="Input parameter normal" />
+    <input name="tangent" type="vector3" doc="Input parameter tangent" />
+    <input name="transmission" type="float" doc="Input parameter transmission" />
+    <input name="specular" type="float" doc="Input parameter specular" />
+    <input name="specular_color" type="color3" doc="Input parameter specular_color" />
+    <input name="ior" type="float" doc="Input parameter ior" />
+    <input name="iridescence" type="float" doc="Input parameter iridescence" />
+    <input name="iridescence_ior" type="float" doc="Input parameter iridescence_ior" />
+    <input name="iridescence_thickness" type="float" doc="Input parameter iridescence_thickness" />
+    <input name="sheen_color" type="color3" doc="Input parameter sheen_color" />
+    <input name="sheen_roughness" type="float" doc="Input parameter sheen_roughness" />
+    <input name="clearcoat" type="float" doc="Input parameter clearcoat" />
+    <input name="clearcoat_roughness" type="float" doc="Input parameter clearcoat_roughness" />
+    <input name="clearcoat_normal" type="vector3" doc="Input parameter clearcoat_normal" />
+    <input name="anisotropy_strength" type="float" doc="Input parameter anisotropy_strength" />
+    <input name="anisotropy_rotation" type="float" doc="Input parameter anisotropy_rotation" />
+    <output name="bsdf" type="BSDF" doc="Output parameter bsdf" />
+  </nodedef>
+</materialx>

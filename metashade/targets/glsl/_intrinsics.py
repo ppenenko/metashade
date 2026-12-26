@@ -63,6 +63,27 @@ class FloatIntrinsicsMixin:
             f'floor({self})'
         )
 
+    def abs(self):
+        """Absolute value."""
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'abs({self})'
+        )
+
+    def min(self, b):
+        """Component-wise minimum."""
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'min({self}, {b})'
+        )
+
+    def max(self, b):
+        """Component-wise maximum."""
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'max({self}, {b})'
+        )
+
     def sin(self):
         return self._sh._instantiate_dtype(
             self.__class__, f'sin({self})'
