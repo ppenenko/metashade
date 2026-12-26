@@ -129,3 +129,8 @@ def register_mtlx_closure_structs(sh):
         throughput=sh.Float3
     )
 
+    sh.struct('VDF', emit=False)(
+        response=sh.Float3,
+        throughput=sh.Float3
+    )
+

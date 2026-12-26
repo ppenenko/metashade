@@ -1,0 +1,95 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodegraph name="NG_metashade_open_pbr_surface" nodedef="ND_open_pbr_surface_surfaceshader">
+    <metashade_open_pbr_surface_bsdf name="open_pbr_bsdf" type="BSDF">
+      <input name="base_weight" type="float" interfacename="base_weight" />
+      <input name="base_color" type="color3" interfacename="base_color" />
+      <input name="base_diffuse_roughness" type="float" interfacename="base_diffuse_roughness" />
+      <input name="base_metalness" type="float" interfacename="base_metalness" />
+      <input name="specular_weight" type="float" interfacename="specular_weight" />
+      <input name="specular_color" type="color3" interfacename="specular_color" />
+      <input name="specular_roughness" type="float" interfacename="specular_roughness" />
+      <input name="specular_ior" type="float" interfacename="specular_ior" />
+      <input name="specular_roughness_anisotropy" type="float" interfacename="specular_roughness_anisotropy" />
+      <input name="transmission_weight" type="float" interfacename="transmission_weight" />
+      <input name="transmission_color" type="color3" interfacename="transmission_color" />
+      <input name="transmission_depth" type="float" interfacename="transmission_depth" />
+      <input name="transmission_scatter" type="color3" interfacename="transmission_scatter" />
+      <input name="transmission_scatter_anisotropy" type="float" interfacename="transmission_scatter_anisotropy" />
+      <input name="subsurface_weight" type="float" interfacename="subsurface_weight" />
+      <input name="subsurface_color" type="color3" interfacename="subsurface_color" />
+      <input name="subsurface_radius" type="float" interfacename="subsurface_radius" />
+      <input name="subsurface_radius_scale" type="color3" interfacename="subsurface_radius_scale" />
+      <input name="subsurface_scatter_anisotropy" type="float" interfacename="subsurface_scatter_anisotropy" />
+      <input name="fuzz_weight" type="float" interfacename="fuzz_weight" />
+      <input name="fuzz_color" type="color3" interfacename="fuzz_color" />
+      <input name="fuzz_roughness" type="float" interfacename="fuzz_roughness" />
+      <input name="coat_weight" type="float" interfacename="coat_weight" />
+      <input name="coat_color" type="color3" interfacename="coat_color" />
+      <input name="coat_roughness" type="float" interfacename="coat_roughness" />
+      <input name="coat_roughness_anisotropy" type="float" interfacename="coat_roughness_anisotropy" />
+      <input name="coat_ior" type="float" interfacename="coat_ior" />
+      <input name="coat_darkening" type="float" interfacename="coat_darkening" />
+      <input name="thin_film_weight" type="float" interfacename="thin_film_weight" />
+      <input name="thin_film_thickness" type="float" interfacename="thin_film_thickness" />
+      <input name="thin_film_ior" type="float" interfacename="thin_film_ior" />
+      <input name="geometry_thin_walled" type="boolean" interfacename="geometry_thin_walled" />
+      <input name="geometry_normal" type="vector3" interfacename="geometry_normal" />
+      <input name="geometry_coat_normal" type="vector3" interfacename="geometry_coat_normal" />
+      <input name="geometry_tangent" type="vector3" interfacename="geometry_tangent" />
+      <input name="geometry_coat_tangent" type="vector3" interfacename="geometry_coat_tangent" />
+    </metashade_open_pbr_surface_bsdf>
+    <subtract name="coat_ior_minus_one" type="float">
+      <input name="in1" type="float" interfacename="coat_ior" />
+      <input name="in2" type="float" value="1.0" />
+    </subtract>
+    <add name="coat_ior_plus_one" type="float">
+      <input name="in1" type="float" value="1.0" />
+      <input name="in2" type="float" interfacename="coat_ior" />
+    </add>
+    <divide name="coat_ior_to_F0_sqrt" type="float">
+      <input name="in1" type="float" nodename="coat_ior_minus_one" />
+      <input name="in2" type="float" nodename="coat_ior_plus_one" />
+    </divide>
+    <multiply name="coat_ior_to_F0" type="float">
+      <input name="in1" type="float" nodename="coat_ior_to_F0_sqrt" />
+      <input name="in2" type="float" nodename="coat_ior_to_F0_sqrt" />
+    </multiply>
+    <subtract name="one_minus_coat_F0" type="float">
+      <input name="in1" type="float" value="1.0" />
+      <input name="in2" type="float" nodename="coat_ior_to_F0" />
+    </subtract>
+    <convert name="one_minus_coat_F0_color" type="color3">
+      <input name="in" type="float" nodename="one_minus_coat_F0" />
+    </convert>
+    <multiply name="emission_weight" type="color3">
+      <input name="in1" type="color3" interfacename="emission_color" />
+      <input name="in2" type="float" interfacename="emission_luminance" />
+    </multiply>
+    <uniform_edf name="uncoated_emission_edf" type="EDF">
+      <input name="color" type="color3" nodename="emission_weight" />
+    </uniform_edf>
+    <multiply name="coat_tinted_emission_edf" type="EDF">
+      <input name="in1" type="EDF" nodename="uncoated_emission_edf" />
+      <input name="in2" type="color3" interfacename="coat_color" />
+    </multiply>
+    <generalized_schlick_edf name="coated_emission_edf" type="EDF">
+      <input name="color0" type="color3" nodename="one_minus_coat_F0_color" />
+      <input name="color90" type="color3" value="0.0, 0.0, 0.0" />
+      <input name="exponent" type="float" value="5.0" />
+      <input name="base" type="EDF" nodename="coat_tinted_emission_edf" />
+    </generalized_schlick_edf>
+    <mix name="emission_edf" type="EDF">
+      <input name="fg" type="EDF" nodename="coated_emission_edf" />
+      <input name="bg" type="EDF" nodename="uncoated_emission_edf" />
+      <input name="mix" type="float" interfacename="coat_weight" />
+    </mix>
+    <surface name="surface_ctor" type="surfaceshader">
+      <input name="bsdf" type="BSDF" nodename="open_pbr_bsdf" />
+      <input name="edf" type="EDF" nodename="emission_edf" />
+      <input name="opacity" type="float" interfacename="geometry_opacity" />
+      <input name="thin_walled" type="boolean" interfacename="geometry_thin_walled" />
+    </surface>
+    <output name="out" type="surfaceshader" nodename="surface_ctor" />
+  </nodegraph>
+</materialx>

@@ -4,6 +4,7 @@ extend-exclude = .venv,.venv-*,.dxc,.glslang
 # e.g. 'Float4' or 'Out[Float]', which are resolved against the generator,
 # and on dtypes created with globals().
 per-file-ignores =
+    metashade/mtlx/open_pbr_surface.py:F821
     metashade/mtlx/standard_surface.py:F821
     metashade/std/procedural/*.py:F821
     metashade/std/surf/pbr/*.py:F821
