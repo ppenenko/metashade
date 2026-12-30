@@ -87,6 +87,12 @@ class Struct(BaseType, StructBase):
     def _get_target_type_name(cls):
         return cls.__name__
 
+    def _set_lvalue(self, value: bool):
+        super()._set_lvalue(value)
+        for member_name, member in vars(self).items():
+            if not member_name.startswith('_') and isinstance(member, BaseType):
+                member._set_lvalue(value)
+
     def _bind(self, sh, identifier, allow_init):
         super()._bind(sh, identifier, allow_init)
         self._bind_members(sh, identifier)

@@ -55,12 +55,15 @@ class BaseType:
         elif self._sh != sh:
             raise RuntimeError("Generator can't be reset")
 
+    def _set_lvalue(self, value: bool):
+        self._is_lvalue = value
+
     def _bind(self, sh, name, allow_init):
         if not allow_init and self._expression is not None:
             raise RuntimeError('Initializers are not supported.')
 
         self._name = name
-        self._is_lvalue = True
+        self._set_lvalue(True)
         self._set_generator(sh)
 
     def __str__(self) -> str:

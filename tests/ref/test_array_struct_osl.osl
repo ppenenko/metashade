@@ -1,0 +1,33 @@
+struct Palette
+{
+	color colors[2];
+};
+
+struct Entry
+{
+	color col;
+	float weight;
+};
+
+void fill_palette(output Palette p)
+{
+	p.colors[0] = color(1.0);
+	p.colors[1] = color(0.5);
+	p.colors[0].r += 0.25;
+}
+
+color use_structs()
+{
+	Palette p = {{color(1.0), color(0.5)}};
+	Entry entries[2];
+	entries[0].col = p.colors[0];
+	entries[0].weight = 1.0;
+	entries[0].weight += 0.5;
+	entries[1] = entries[0];
+	return entries[1].col * entries[1].weight;
+}
+
+shader main()
+{
+}
+

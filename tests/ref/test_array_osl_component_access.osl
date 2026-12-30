@@ -1,0 +1,15 @@
+float osl_array_components(int idx)
+{
+	vector vecs[2] = {vector(1.0), vector(2.0)};
+	vecs[0].x = 3.0;
+	vecs[idx].y += 1.0;
+	color cols[2] = {color(0.5), color(0.25)};
+	cols[0].r = 1.0;
+	cols[1].g += 0.5;
+	return (vecs[0].x + vecs[1].y) + cols[0].r;
+}
+
+shader main()
+{
+}
+

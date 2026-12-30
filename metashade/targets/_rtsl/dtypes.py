@@ -91,6 +91,9 @@ class _RawVector(clike.ArithmeticType):
         except ValueError:
             return False
         
+        if not self._is_lvalue:
+            raise RuntimeError("Can't modify an rvalue")
+
         dtype = self._get_related_type(len(name))
         lvalue = self._sh._instantiate_dtype(
             dtype,
@@ -332,6 +335,8 @@ class RgbaF:
 
     def __setattr__(self, name, value):
         if name == 'rgb':
+            if not self._is_lvalue:
+                raise RuntimeError("Can't modify an rvalue")
             RgbF_cls = getattr(sys.modules[self.__class__.__module__], 'RgbF')
             lvalue = self._sh._instantiate_dtype(
                 RgbF_cls,

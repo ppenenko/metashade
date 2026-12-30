@@ -28,8 +28,9 @@ class StageIO:
         value._bind(sh, name, allow_init = False)
         sh._emit(
             f'layout(location = {self._location}) {self._inout_keyword} '
-            f'{value.__class__._get_target_type_name()} {value._name};\n'
         )
+        value.__class__._emit_def(sh, value._name)
+        sh._emit(';\n')
 
 class StageOutput(StageIO):
     _inout_keyword = 'out'

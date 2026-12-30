@@ -15,17 +15,62 @@
 import inspect
 import types
 import re
+import metashade.targets._base.dtypes as base_dtypes
 import metashade.targets._base.generator as base
 from . import arrays, context, struct
 
+
+def _split_top_level_commas(text: str) -> list[str]:
+    parts = []
+    depth = 0
+    start = 0
+    for idx, ch in enumerate(text):
+        if ch == '[':
+            depth += 1
+        elif ch == ']':
+            depth -= 1
+        elif ch == ',' and depth == 0:
+            parts.append(text[start:idx].strip())
+            start = idx + 1
+    parts.append(text[start:].strip())
+    return parts
+
+
 class Generator(base.Generator):
+    _supports_multidim_arrays = True
+    _supports_array_literal_expr = False
+    _supports_array_copy_init = True
+
     def _format_struct_ctor(self, type_name, member_strs):
         """Format a struct constructor expression.
 
         GLSL uses constructor syntax: ``TypeName(val1, val2)``.
-        HLSL overrides this to use aggregate initialization.
+        HLSL and OSL override this to use aggregate initialization.
         """
         return f"{type_name}({', '.join(member_strs)})"
+
+    def _validate_array_dims(self, dims):
+        if len(dims) > 1 and not self._supports_multidim_arrays:
+            raise NotImplementedError(
+                "Multi-dimensional arrays are not supported by this target"
+            )
+
+    def _validate_array_element_type(self, element_type):
+        pass
+
+    def _format_array_decl(self, element_type_name, identifier, dims):
+        """Format an array variable or parameter declaration."""
+        dims_str = ''.join(f'[{dim}]' for dim in dims)
+        return f'{element_type_name} {identifier}{dims_str}'
+
+    def _format_array_init(self, element_type_name, dims, element_strs):
+        """Format an array initializer expression.
+
+        HLSL, OSL, and MSL use aggregate brace initialization ``{a, b}``.
+        GLSL overrides this to use constructor syntax ``T[N](a, b)`` so it is
+        portable across GLSL 400 (MaterialX) and GLSL 450+.
+        """
+        return '{' + ', '.join(element_strs) + '}'
 
     def function(self, name : str, return_type = None, doc : str = None):
         return context.FunctionDecl(self, name, return_type, doc)
@@ -44,20 +89,42 @@ class Generator(base.Generator):
 
     def struct(self, name, emit=True):
         return struct.StructDef(self, name, emit=emit)
-    
+
     def array(self, element_type, dims):
+        if not hasattr(element_type, '_get_dtype'):
+            raise TypeError(
+                f"Array element type must be a Metashade dtype, "
+                f"got '{type(element_type).__name__}'"
+            )
         element_type = element_type._get_dtype()
-        array_class_name = f"Array_{element_type.__name__}_{dims}"
+        if not (
+            isinstance(element_type, type)
+            and issubclass(element_type, base_dtypes.BaseType)
+        ):
+            raise TypeError(
+                f"Array element type must be a Metashade dtype, "
+                f"got '{element_type}'"
+            )
+
+        dims = arrays.normalize_dims(dims)
+
+        # Flatten nested array(array(T, N), M) -> array(T, (M, N))
+        if issubclass(element_type, arrays.ArrayBase):
+            dims = dims + element_type._dims
+            element_type = element_type._element_type
+
+        self._validate_array_dims(dims)
+        self._validate_array_element_type(element_type)
+
+        dims_suffix = 'x'.join(str(d) for d in dims)
+        array_class_name = f"Array_{element_type.__name__}_{dims_suffix}"
         array_class = getattr(self, array_class_name, None)
         if array_class is None:
-            array_class = type(
-                array_class_name,
-                (arrays.ArrayBase,),
-                {
-                    "_sh": self,
-                    "_element_type": element_type,
-                    "_dims": dims
-                }
+            array_class = arrays.create_array(
+                element_type,
+                dims,
+                sh=self,
+                class_name=array_class_name
             )
             self._set_global(array_class_name, array_class)
         return array_class
@@ -83,14 +150,32 @@ class Generator(base.Generator):
         self._emit(f'// {comment}\n')
 
     def _resolve_annotation(self, annotation: str):
+        annotation = annotation.strip()
         match = re.match(r'^(Out|InOut)\[(.+)\]$', annotation)
         if match:
             qualifier_str, inner_type_name = match.groups()
-            inner_type = getattr(self, inner_type_name)
+            inner_type = self._resolve_annotation(inner_type_name)
             if qualifier_str == 'Out':
                 return self.Out(inner_type)
             else:
                 return self.InOut(inner_type)
+
+        array_match = re.match(r'^Array\[(.+)\]$', annotation)
+        if array_match:
+            parts = _split_top_level_commas(array_match.group(1))
+            if len(parts) < 2:
+                raise ValueError(
+                    f"Invalid Array annotation '{annotation}': "
+                    "expected 'Array[ElementType, dim0, ...]'"
+                )
+            elem_type = self._resolve_annotation(parts[0])
+            try:
+                dims = tuple(int(p) for p in parts[1:])
+            except ValueError as err:
+                raise ValueError(
+                    f"Invalid Array dimension in annotation '{annotation}'"
+                ) from err
+            return self.array(elem_type, dims)
 
         return getattr(self, annotation)
 

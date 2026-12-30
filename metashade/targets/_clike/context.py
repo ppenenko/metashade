@@ -15,6 +15,7 @@
 import abc
 
 import metashade.targets._base.context as base
+from .arrays import ArrayBase
 
 
 class Param:
@@ -64,6 +65,15 @@ class FunctionDecl:
             None if ( return_type is None or return_type == type(None) )
             else return_type
         )
+        if self._return_dtype_factory is not None:
+            ret_dtype = self._return_dtype_factory._get_dtype()
+            if issubclass(ret_dtype, ArrayBase):
+                raise TypeError(
+                    "Returning arrays directly from functions is not "
+                    "supported (not portable across HLSL and OSL); use an "
+                    "Out array parameter or return a struct containing the "
+                    "array instead"
+                )
         self._doc = doc
         self._param_defs = dict()
 
@@ -256,6 +266,15 @@ class Function:
                         f"Argument missing for parameter '{param_name}'"
                     )
             # Get the dtype class from the factory and use it for type checking
+            if (
+                getattr(arg, '_is_initializer_list', False)
+                and not self._sh._supports_array_literal_expr
+            ):
+                raise RuntimeError(
+                    f"Parameter '{param_name}': passing an array initializer "
+                    "list directly as a function argument is not supported on "
+                    "this target; bind it to a local variable first"
+                )
             dtype_class = param.dtype_factory._get_dtype()
             ref = dtype_class._get_value_ref(arg)
             if ref is None:

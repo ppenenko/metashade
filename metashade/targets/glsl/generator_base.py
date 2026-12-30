@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import re
 from metashade.targets._base.dtypes import BaseType, check_valid_index
 import metashade.targets._rtsl.generator as rtsl
 from . import dtypes
@@ -42,10 +43,13 @@ class UniformBuffer:
         self._sh._emit('};\n\n')
 
 class Generator(rtsl.Generator, vk.GeneratorMixin):
+    _supports_array_literal_expr = True
+
     def __init__(self, file_, glsl_version : str):
         super().__init__(file_)
         vk.GeneratorMixin.__init__(self)
 
+        self._glsl_version = glsl_version
         # Register the data types
         # TODO: share with other shader stages
         self._register_dtypes(dtypes.__name__)
@@ -56,6 +60,20 @@ class Generator(rtsl.Generator, vk.GeneratorMixin):
             StageInput.__name__: vk.UniqueInputLocationChecker(),
             StageOutput.__name__: vk.UniqueOutputLocationChecker()
         }
+
+    def _validate_array_dims(self, dims):
+        super()._validate_array_dims(dims)
+        if len(dims) > 1 and self._glsl_version:
+            match = re.match(r'^(\d+)', self._glsl_version.strip())
+            if match and int(match.group(1)) < 430:
+                raise NotImplementedError(
+                    f"Multi-dimensional arrays require GLSL 430 or later "
+                    f"(got '#version {self._glsl_version}')"
+                )
+
+    def _format_array_init(self, element_type_name, dims, element_strs):
+        dims_str = ''.join(f'[{dim}]' for dim in dims)
+        return f"{element_type_name}{dims_str}({', '.join(element_strs)})"
 
     def stage_input(self, dtype, location : int):
         return StageInput(dtype, location)
