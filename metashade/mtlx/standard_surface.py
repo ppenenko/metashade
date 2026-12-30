@@ -729,6 +729,11 @@ class Permutation:
         emission_edf = nodegraph.addNode("uniform_edf", "emission_edf", "EDF")
         emission_edf.addInput("color", "color3").setNodeName("emission_weight")
 
+        edf_node_name = (
+            _add_coat_emission_nodes(nodegraph)
+            if self.lobes.coat else "emission_edf"
+        )
+
         opacity_lum = nodegraph.addNode("luminance", "opacity_luminance", "color3")
         opacity_lum.addInput("in", "color3").setInterfaceName("opacity")
 
@@ -742,7 +747,7 @@ class Permutation:
 
         surface = nodegraph.addNode("surface", "surface_ctor", "surfaceshader")
         surface.addInput("bsdf", "BSDF").setNodeName("std_surface")
-        surface.addInput("edf", "EDF").setNodeName("emission_edf")
+        surface.addInput("edf", "EDF").setNodeName(edf_node_name)
         surface.addInput("opacity", "float").setNodeName(
             "opacity_luminance_float"
         )
@@ -751,6 +756,85 @@ class Permutation:
 
         return doc
 
+
+def _add_coat_emission_nodes(nodegraph: mx.NodeGraph) -> str:
+    """Wire coat-attenuated emission EDF nodes matching stock standard_surface.
+
+    Applies coat color tinting, Fresnel attenuation from ``coat_IOR`` via
+    ``generalized_schlick_edf``, and blends coated vs. uncoated emission by
+    ``coat`` weight.  Returns the name of the output EDF node.
+    """
+    one_minus_coat_ior = nodegraph.addNode(
+        "subtract", "one_minus_coat_ior", "float"
+    )
+    one_minus_coat_ior.addInput("in1", "float").setValueString("1.0")
+    one_minus_coat_ior.addInput("in2", "float").setInterfaceName("coat_IOR")
+
+    one_plus_coat_ior = nodegraph.addNode("add", "one_plus_coat_ior", "float")
+    one_plus_coat_ior.addInput("in1", "float").setValueString("1.0")
+    one_plus_coat_ior.addInput("in2", "float").setInterfaceName("coat_IOR")
+
+    coat_ior_to_f0_sqrt = nodegraph.addNode(
+        "divide", "coat_ior_to_F0_sqrt", "float"
+    )
+    coat_ior_to_f0_sqrt.addInput("in1", "float").setNodeName(
+        "one_minus_coat_ior"
+    )
+    coat_ior_to_f0_sqrt.addInput("in2", "float").setNodeName(
+        "one_plus_coat_ior"
+    )
+
+    coat_ior_to_f0 = nodegraph.addNode("multiply", "coat_ior_to_F0", "float")
+    coat_ior_to_f0.addInput("in1", "float").setNodeName("coat_ior_to_F0_sqrt")
+    coat_ior_to_f0.addInput("in2", "float").setNodeName("coat_ior_to_F0_sqrt")
+
+    one_minus_coat_ior_to_f0 = nodegraph.addNode(
+        "subtract", "one_minus_coat_ior_to_F0", "float"
+    )
+    one_minus_coat_ior_to_f0.addInput("in1", "float").setValueString("1.0")
+    one_minus_coat_ior_to_f0.addInput("in2", "float").setNodeName(
+        "coat_ior_to_F0"
+    )
+
+    coat_tinted_emission_edf = nodegraph.addNode(
+        "multiply", "coat_tinted_emission_edf", "EDF"
+    )
+    coat_tinted_emission_edf.addInput("in1", "EDF").setNodeName("emission_edf")
+    coat_tinted_emission_edf.addInput("in2", "color3").setInterfaceName(
+        "coat_color"
+    )
+
+    emission_color0 = nodegraph.addNode(
+        "convert", "emission_color0", "color3"
+    )
+    emission_color0.addInput("in", "float").setNodeName(
+        "one_minus_coat_ior_to_F0"
+    )
+
+    coat_emission_edf = nodegraph.addNode(
+        "generalized_schlick_edf", "coat_emission_edf", "EDF"
+    )
+    coat_emission_edf.addInput("color0", "color3").setNodeName(
+        "emission_color0"
+    )
+    coat_emission_edf.addInput("color90", "color3").setValueString(
+        "0.0, 0.0, 0.0"
+    )
+    coat_emission_edf.addInput("exponent", "float").setValueString("5.0")
+    coat_emission_edf.addInput("base", "EDF").setNodeName(
+        "coat_tinted_emission_edf"
+    )
+
+    blended_coat_emission_edf = nodegraph.addNode(
+        "mix", "blended_coat_emission_edf", "EDF"
+    )
+    blended_coat_emission_edf.addInput("fg", "EDF").setNodeName(
+        "coat_emission_edf"
+    )
+    blended_coat_emission_edf.addInput("bg", "EDF").setNodeName("emission_edf")
+    blended_coat_emission_edf.addInput("mix", "float").setInterfaceName("coat")
+
+    return "blended_coat_emission_edf"
 
 
 def _prune_nodes(aswf_lib_doc: mx.Document, nodes) -> bool:
