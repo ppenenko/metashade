@@ -1,0 +1,14 @@
+color test_pow_and_lerp(color c0, color c1, vector v0, vector v1, float t, float gamma)
+{
+	color c_pow = pow(c0, gamma);
+	color c_mix = mix(c_pow, c1, t);
+	vector v_pow = pow(v0, 2.2);
+	vector v_mix = mix(v0, v1, v_pow);
+	float s_mix = mix(gamma, 1.0, t);
+	return c_mix * (s_mix + v_mix.x);
+}
+
+shader main()
+{
+}
+

@@ -21,6 +21,9 @@ accept both float and 3-component types.
 """
 
 
+import metashade.targets._rtsl._intrinsics as rtsl_intrinsics
+
+
 class FloatIntrinsicsMixin:
     """Mixin providing float intrinsic methods for OSL types."""
 
@@ -33,16 +36,20 @@ class FloatIntrinsicsMixin:
 
     def pow(self, y):
         """Raise to power y."""
+        y_ref, _ = rtsl_intrinsics.resolve_pow_exponent(self, y)
         return self._sh._instantiate_dtype(
             self.__class__,
-            f'pow({self}, {y})'
+            f'pow({self}, {y_ref})'
         )
 
     def lerp(self, a, b):
         """Linear interpolation: mix(a, b, self)."""
+        result_cls, a_ref, b_ref = rtsl_intrinsics.resolve_lerp_args(
+            self, a, b
+        )
         return self._sh._instantiate_dtype(
-            a.__class__,
-            f'mix({a}, {b}, {self})'
+            result_cls,
+            f'mix({a_ref}, {b_ref}, {self})'
         )
 
     def saturate(self):

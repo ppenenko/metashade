@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import metashade.targets._rtsl.dtypes as rtsl
+import metashade.targets._rtsl._intrinsics as rtsl_intrinsics
 
 import numbers
 from . import _auto_float_intrinsics, _auto_numeric_intrinsics
@@ -22,7 +23,18 @@ class _AnyLayoutMixin(
     _auto_numeric_intrinsics.AnyLayoutMixin
 ):
     def lerp(self, a, b):
-        return self._sh._instantiate_dtype(a.__class__, f'lerp({a}, {b}, {self})')
+        result_cls, a_ref, b_ref = rtsl_intrinsics.resolve_lerp_args(
+            self, a, b
+        )
+        return self._sh._instantiate_dtype(
+            result_cls, f'lerp({a_ref}, {b_ref}, {self})'
+        )
+
+    def pow(self, y):
+        y_ref, _ = rtsl_intrinsics.resolve_pow_exponent(self, y)
+        return self._sh._instantiate_dtype(
+            self.__class__, f'pow({self}, {y_ref})'
+        )
 
     def _checkDdxDdy(self, name):
         if not self._sh.__class__._is_pixel_shader:

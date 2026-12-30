@@ -87,9 +87,6 @@ class AnyLayoutMixin(_intrinsics_base.Mixin):
 	def ldexp(self, exp):
 		return self._sh._instantiate_dtype( self.__class__, f'ldexp({self}, {exp})' )
 
-	def lerp(self, a, b):
-		return self._sh._instantiate_dtype( self.__class__, f'lerp({a}, {b}, {self})' )
-
 	def log(self):
 		return self._sh._instantiate_dtype( self.__class__, f'log({self})' )
 
@@ -101,9 +98,6 @@ class AnyLayoutMixin(_intrinsics_base.Mixin):
 
 	def modf(self, ip):
 		return self._sh._instantiate_dtype( self.__class__, f'modf({self}, {ip})' )
-
-	def pow(self, y):
-		return self._sh._instantiate_dtype( self.__class__, f'pow({self}, {y})' )
 
 	def radians(self):
 		return self._sh._instantiate_dtype( self.__class__, f'radians({self})' )

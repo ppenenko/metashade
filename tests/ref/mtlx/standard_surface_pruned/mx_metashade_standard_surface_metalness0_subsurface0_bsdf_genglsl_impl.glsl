@@ -53,8 +53,8 @@ void mx_metashade_standard_surface_metalness0_subsurface0_bsdf(ClosureData closu
 	// Diffuse BSDF (Oren-Nayar)
 	{
 		// Coat affect color: darken diffuse under the coat
-		vec3 coat_gamma = vec3((clamp(coat, 0.0, 1.0) * coat_affect_color) + 1.0);
-		vec3 coat_affected_diffuse_color = pow(clamp(base_color, 0.0, 1.0), coat_gamma);
+		float coat_gamma = (clamp(coat, 0.0, 1.0) * coat_affect_color) + 1.0;
+		vec3 coat_affected_diffuse_color = pow(clamp(base_color, 0.0, 1.0), vec3(coat_gamma));
 		BSDF diffuse_bsdf = BSDF(vec3(0), vec3(1));
 		// `energy_compensation=false` to match the Standard Surface spec, 
 		// instead of the more physically-correct `true` in OpenPBR

@@ -381,7 +381,7 @@ class Permutation:
             with sh.block():
                 if self.lobes.coat:
                     sh // "Coat affect color: darken diffuse under the coat"
-                    sh.coat_gamma = sh.RgbF(
+                    sh.coat_gamma = (
                         sh.coat.saturate() * sh.coat_affect_color + 1.0
                     )
                     sh.coat_affected_diffuse_color = (
