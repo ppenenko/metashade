@@ -395,9 +395,7 @@ class Permutation:
                             sh.subsurface_color.saturate().pow(sh.coat_gamma)
                         )
 
-                sh.diffuse_bsdf = sh.BSDF(
-                    response=sh.Float3(0), throughput=sh.Float3(1)
-                )
+                sh.diffuse_bsdf = sh.BSDF()
 
                 sh // ("`energy_compensation=false` to match the Standard "
                        "Surface spec, ")
@@ -422,9 +420,7 @@ class Permutation:
                     sh.subsurface_radius_scaled = (
                         sh.subsurface_radius * sh.subsurface_scale
                     )
-                    sh.sss_bsdf = sh.BSDF(
-                        response=sh.Float3(0), throughput=sh.Float3(1)
-                    )
+                    sh.sss_bsdf = sh.BSDF()
                     with sh.if_(sh.thin_walled):
                         sh.mx_translucent_bsdf(
                             closureData=sh.closureData,
@@ -456,9 +452,7 @@ class Permutation:
                 sh // ""
                 sh // "Sheen BSDF"
                 with sh.block():
-                    sh.sheen_bsdf_out = sh.BSDF(
-                        response=sh.Float3(0), throughput=sh.Float3(1)
-                    )
+                    sh.sheen_bsdf_out = sh.BSDF()
                     sh.mx_sheen_bsdf(
                         closureData=sh.closureData,
                         weight=sh.sheen,
@@ -503,9 +497,7 @@ class Permutation:
 
                     sh // ""
                     sh // "Transmission BSDF (dielectric transmission)"
-                    sh.transmission_bsdf = sh.BSDF(
-                        response=sh.Float3(0), throughput=sh.Float3(1)
-                    )
+                    sh.transmission_bsdf = sh.BSDF()
                     sh.mx_dielectric_bsdf(
                         closureData=sh.closureData,
                         weight=1.0,
@@ -533,9 +525,7 @@ class Permutation:
             sh // ""
             sh // "Specular BSDF (dielectric reflection)"
             with sh.block():
-                sh.specular_bsdf = sh.BSDF(
-                    response=sh.Float3(0), throughput=sh.Float3(1)
-                )
+                sh.specular_bsdf = sh.BSDF()
                 sh.mx_dielectric_bsdf(
                     closureData=sh.closureData,
                     weight=sh.specular,
@@ -578,9 +568,7 @@ class Permutation:
 
                     sh // ""
                     sh // "Conductor BSDF (metal reflection)"
-                    sh.metal_bsdf = sh.BSDF(
-                        response=sh.Float3(0), throughput=sh.Float3(1)
-                    )
+                    sh.metal_bsdf = sh.BSDF()
                     sh.mx_conductor_bsdf(
                         closureData=sh.closureData,
                         weight=sh.metalness,
@@ -641,9 +629,7 @@ class Permutation:
 
                     sh // ""
                     sh // "Coat BSDF (dielectric reflection)"
-                    sh.coat_bsdf = sh.BSDF(
-                        response=sh.Float3(0), throughput=sh.Float3(1)
-                    )
+                    sh.coat_bsdf = sh.BSDF()
                     sh.mx_dielectric_bsdf(
                         closureData=sh.closureData,
                         weight=sh.coat,

@@ -1,0 +1,34 @@
+struct BSDF
+{
+	vector response;
+	vector throughput;
+};
+
+struct Material
+{
+	vector albedo;
+	float roughness;
+};
+
+void evalBsdf(BSDF inp, output BSDF out_b, output BSDF inout_b, Material mat)
+{
+	BSDF tmp = BSDF(vector(0), vector(1));
+	out_b.response = tmp.response + (inp.response * mat.albedo);
+	out_b.throughput = tmp.throughput;
+	inout_b.response = inout_b.response + out_b.response;
+}
+
+BSDF runEval()
+{
+	BSDF b_in = BSDF(vector(0), vector(1));
+	BSDF b_out = BSDF(vector(0), vector(1));
+	BSDF b_inout = BSDF(vector(0.5), vector(1));
+	Material mat = Material(vector(1), 0.5);
+	evalBsdf(b_in, b_out, b_inout, mat);
+	return b_inout;
+}
+
+shader main()
+{
+}
+

@@ -1,0 +1,25 @@
+struct BSDF
+{
+	vector response;
+	vector throughput;
+};
+
+BSDF testDefaultInit(vector a, vector b)
+{
+	// All-defaulted construction
+	BSDF default_bsdf = BSDF(vector(0), vector(1));
+	// Partial override (response only)
+	BSDF override_response = BSDF(a, vector(1));
+	// Partial override (throughput only, scalar broadcast)
+	BSDF override_throughput = BSDF(vector(0), vector(0.5));
+	// Full override with explicit kwargs
+	BSDF full_override = BSDF(a, b);
+	// Mutate member after default construction
+	default_bsdf.response = (override_response.response + override_throughput.throughput) + full_override.throughput;
+	return default_bsdf;
+}
+
+shader main()
+{
+}
+

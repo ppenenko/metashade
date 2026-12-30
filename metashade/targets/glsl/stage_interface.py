@@ -23,7 +23,7 @@ class StageIO:
 
     def _define(self, sh, name, location_checker):
         location_checker.add(self._location, name)
-        value = self._dtype_factory()
+        value = self._dtype_factory(None)
         sh._set_global(name, value)
         value._bind(sh, name, allow_init = False)
         sh._emit(

@@ -136,7 +136,7 @@ class Generator(rtsl.Generator, vk.GeneratorMixin):
 
         #TODO: make it immutable
         value = ( dtype_factory if isinstance(dtype_factory, BaseType)
-            else dtype_factory()
+            else dtype_factory(None)
         )
 
         self._set_global(name, value)
