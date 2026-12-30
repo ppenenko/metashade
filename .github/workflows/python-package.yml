@@ -47,7 +47,7 @@ jobs:
         activate-environment: true
     - name: Install Python dependencies
       run: |
-        uv pip install flake8 pytest MaterialX==1.39.5
+        uv pip install flake8 pytest pytest-cov MaterialX==1.39.5
     - name: Lint with flake8
       run: |
         # stop the build if there are Python syntax errors or undefined names
@@ -86,4 +86,16 @@ jobs:
         rpm -ql openshadinglanguage-common-headers | grep stdosl.h
     - name: Test with pytest
       run: |
-        pytest -rs
+        pytest -rs --cov=metashade --cov-report=xml --cov-report=term-missing tests/
+    - name: Upload coverage report artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-${{ matrix.python-version }}${{ matrix.osl && '-osl' || '' }}
+        path: coverage.xml
+    - name: Upload coverage to Codecov
+      if: matrix.python-version == '3.13'
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        files: ./coverage.xml
+        fail_ci_if_error: false

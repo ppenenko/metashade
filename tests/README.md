@@ -2,6 +2,7 @@ Our test cases follow the [pytest](https://pytest.org/) conventions.
 Visual Studio Code sets up a pytest integration automagically.
 The tests also run as part of [GitHub Actions CI](https://github.com/metashade/metashade/actions):
 [![GitHub Actions CI](https://github.com/metashade/metashade/actions/workflows/python-package.yml/badge.svg)](https://github.com/metashade/metashade/actions/workflows/python-package.yml)
+[![codecov](https://codecov.io/gh/metashade/metashade/graph/badge.svg)](https://codecov.io/gh/metashade/metashade)
 
 Both HLSL (Shader Model 6.0) and GLSL (Vulkan 1.1 / SPIR-V) generators are tested. The automated tests don't involve any actual rendering yet, but rendering can be tested manually in the [glTF demo](https://github.com/metashade/metashade-glTFSample).
 
@@ -32,3 +33,26 @@ If a change appears to be non-breaking, purely cosmetic, then the new version ca
 
 Alternatively, if the environment variable `METASHADE_PYTEST_OUT_DIR` is set, then the outputs will be generated in that directory and the test scripts will compare them to the references without involving git.
 This setup is used in the CI tests.
+
+# Test coverage
+
+Test coverage is measured with [pytest-cov](https://pytest-cov.readthedocs.io/) (configured in [`pyproject.toml`](../pyproject.toml)). Install the test dependencies with:
+
+```bash
+pip install -e ".[test]"
+```
+
+Run the test suite with a terminal missing-line summary and a Cobertura XML report (`coverage.xml`):
+
+```bash
+pytest --cov=metashade --cov-report=term-missing --cov-report=xml tests/
+```
+
+You can also pass `--cov-report=html` to generate a browsable HTML report in `htmlcov/`. Both `coverage.xml` and `htmlcov/` are ignored by git.
+
+## Visualizing coverage in VS Code
+
+To inspect line-by-line coverage directly in the editor:
+1. Install the [**Coverage Gutters**](https://marketplace.visualstudio.com/items?itemName=ryanluker.vscode-coverage-gutters) extension in VS Code.
+2. Generate `coverage.xml` in the repository root by running `pytest --cov=metashade --cov-report=xml tests/`.
+3. Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and run **Coverage Gutters: Display Coverage** (or **Coverage Gutters: Watch** / click **Watch** in the status bar) to highlight covered and uncovered lines in your source files.
