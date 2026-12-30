@@ -50,6 +50,11 @@ class Generator(rtsl.Generator, vk.GeneratorMixin):
         vk.GeneratorMixin.__init__(self)
 
         self._glsl_version = glsl_version
+        if glsl_version:
+            match = re.match(r'^(\d+)', glsl_version.strip())
+            if match and int(match.group(1)) < 430:
+                self._supports_multidim_arrays = False
+
         # Register the data types
         # TODO: share with other shader stages
         self._register_dtypes(dtypes.__name__)
@@ -60,16 +65,6 @@ class Generator(rtsl.Generator, vk.GeneratorMixin):
             StageInput.__name__: vk.UniqueInputLocationChecker(),
             StageOutput.__name__: vk.UniqueOutputLocationChecker()
         }
-
-    def _validate_array_dims(self, dims):
-        super()._validate_array_dims(dims)
-        if len(dims) > 1 and self._glsl_version:
-            match = re.match(r'^(\d+)', self._glsl_version.strip())
-            if match and int(match.group(1)) < 430:
-                raise NotImplementedError(
-                    f"Multi-dimensional arrays require GLSL 430 or later "
-                    f"(got '#version {self._glsl_version}')"
-                )
 
     def _format_array_init(self, element_type_name, dims, element_strs):
         dims_str = ''.join(f'[{dim}]' for dim in dims)

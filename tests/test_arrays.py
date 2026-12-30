@@ -102,37 +102,37 @@ class TestArrays:
 
                 sh.return_(sh.c[0] + sh.c[1] + sh.c[2] + sh.v[0].x)
 
-    @ctx_cls_hg
+    @ctx_cls_hgo
     def test_array_multidim(self, ctx_cls):
         with ctx_cls(dummy_entry_point = True) as sh:
-            with sh.function('array_multidim', sh.Float4)():
+            with sh.function('array_multidim', sh.Float3)():
                 assert (
-                    sh.array(sh.array(sh.Float4, 3), 2)
-                    is sh.array(sh.Float4, (2, 3))
+                    sh.array(sh.array(sh.Float3, 3), 2)
+                    is sh.array(sh.Float3, (2, 3))
                 )
 
-                sh.m = sh.array(sh.Float4, (2, 3))()
+                sh.m = sh.array(sh.Float3, (2, 3))()
                 assert len(sh.m) == 2
                 assert len(sh.m[0]) == 3
 
-                sh.m2 = sh.array(sh.Float4, (2, 3))([
-                    [sh.Float4(1.0), sh.Float4(2.0), sh.Float4(3.0)],
-                    [sh.Float4(4.0), sh.Float4(5.0), sh.Float4(6.0)],
+                sh.m2 = sh.array(sh.Float3, (2, 3))([
+                    [sh.Float3(1.0), sh.Float3(2.0), sh.Float3(3.0)],
+                    [sh.Float3(4.0), sh.Float3(5.0), sh.Float3(6.0)],
                 ])
 
-                sh.r0 = sh.array(sh.Float4, 3)([
-                    sh.Float4(1.0), sh.Float4(2.0), sh.Float4(3.0),
+                sh.r0 = sh.array(sh.Float3, 3)([
+                    sh.Float3(1.0), sh.Float3(2.0), sh.Float3(3.0),
                 ])
-                sh.r1 = sh.array(sh.Float4, 3)([
-                    sh.Float4(4.0), sh.Float4(5.0), sh.Float4(6.0),
+                sh.r1 = sh.array(sh.Float3, 3)([
+                    sh.Float3(4.0), sh.Float3(5.0), sh.Float3(6.0),
                 ])
-                sh.m3 = sh.array(sh.Float4, (2, 3))([sh.r0, sh.r1])
+                sh.m3 = sh.array(sh.Float3, (2, 3))([sh.r0, sh.r1])
 
                 with sh.for_(i=len(sh.m)):
                     with sh.for_(j=len(sh.m[0])):
                         sh.m[sh.i][sh.j] = sh.m2[sh.i][sh.j] + sh.m3[sh.i][sh.j]
 
-                sh.m[0][1] += sh.Float4(1.0)
+                sh.m[0][1] += sh.Float3(1.0)
                 sh.row = sh.m2[0]
                 sh.m[1] = sh.row
 
@@ -142,7 +142,7 @@ class TestArrays:
                 ])
                 sh.cube[1][0][1] += 1.0
 
-                sh.return_(sh.m[0][1] + sh.m[1][2] + sh.Float4(sh.cube[1][0][1]))
+                sh.return_(sh.m[0][1] + sh.m[1][2] + sh.Float3(sh.cube[1][0][1]))
 
     @ctx_cls_hg
     def test_array_swizzle_write_mask(self, ctx_cls):
@@ -197,7 +197,13 @@ class TestArrays:
                 sh.cols[0].r = 1.0
                 sh.cols[1].g += 0.5
 
-                sh.return_(sh.vecs[0].x + sh.vecs[1].y + sh.cols[0].r)
+                sh.grid = sh.array(sh.Float3, (2, 2))()
+                sh.grid[1][0] = sh.Float3(1.0)
+                sh.grid[1][0].z += 2.0
+
+                sh.return_(
+                    sh.vecs[0].x + sh.vecs[1].y + sh.cols[0].r + sh.grid[1][0].z
+                )
 
     @ctx_cls_hgo
     def test_array_function_params(self, ctx_cls):
@@ -223,13 +229,13 @@ class TestArrays:
                 sh.s = sh.accumulate(src=sh.a, dst=sh.b, acc=sh.c)
                 sh._copy_and_scale_array(src=sh.a, dst=sh.b, acc=sh.c)
 
-    @ctx_cls_hg
+    @ctx_cls_hgo
     def test_array_multidim_function_params(self, ctx_cls):
         with ctx_cls() as sh:
             with sh.function('add_grid')(
-                src=sh.array(sh.Float4, (2, 3)),
-                dst=sh.Out(sh.array(sh.Float4, (2, 3))),
-                acc=sh.InOut(sh.array(sh.Float4, (2, 3))),
+                src=sh.array(sh.Float3, (2, 3)),
+                dst=sh.Out(sh.array(sh.Float3, (2, 3))),
+                acc=sh.InOut(sh.array(sh.Float3, (2, 3))),
             ):
                 sh.dst = sh.src
                 with sh.for_(i=len(sh.src)):
@@ -237,11 +243,11 @@ class TestArrays:
                         sh.acc[sh.i][sh.j] += sh.src[sh.i][sh.j]
 
             with sh.entry_point('main')():
-                sh.g0 = sh.array(sh.Float4, (2, 3))([
-                    [sh.Float4(1.0), sh.Float4(2.0), sh.Float4(3.0)],
-                    [sh.Float4(4.0), sh.Float4(5.0), sh.Float4(6.0)],
+                sh.g0 = sh.array(sh.Float3, (2, 3))([
+                    [sh.Float3(1.0), sh.Float3(2.0), sh.Float3(3.0)],
+                    [sh.Float3(4.0), sh.Float3(5.0), sh.Float3(6.0)],
                 ])
-                sh.g1 = sh.array(sh.Float4, (2, 3))()
+                sh.g1 = sh.array(sh.Float3, (2, 3))()
                 sh.g2 = sh.g0
                 sh.add_grid(src=sh.g0, dst=sh.g1, acc=sh.g2)
 
@@ -293,6 +299,7 @@ class TestArrays:
         with OslTestContext(dummy_entry_point = True) as sh:
             sh.struct('Palette')(
                 colors=sh.array(sh.RgbF, 2),
+                grid=sh.array(sh.Float, (2, 2)),
             )
             sh.struct('Entry')(
                 col=sh.RgbF,
@@ -303,30 +310,53 @@ class TestArrays:
                 sh.p.colors[0] = sh.RgbF(1.0)
                 sh.p.colors[1] = sh.RgbF(0.5)
                 sh.p.colors[0].r += 0.25
+                sh.p.grid[1][0] = 2.0
+                sh.p.grid[1][0] += 0.5
 
             with sh.function('use_structs', sh.RgbF)():
-                sh.p = sh.Palette(colors=[sh.RgbF(1.0), sh.RgbF(0.5)])
+                sh.p = sh.Palette(
+                    colors=[sh.RgbF(1.0), sh.RgbF(0.5)],
+                    grid=[[1.0, 2.0], [3.0, 4.0]],
+                )
                 sh.entries = sh.array(sh.Entry, 2)()
                 sh.entries[0].col = sh.p.colors[0]
-                sh.entries[0].weight = 1.0
+                sh.entries[0].weight = sh.p.grid[1][0]
                 sh.entries[0].weight += 0.5
                 sh.entries[1] = sh.entries[0]
                 sh.return_(sh.entries[1].col * sh.entries[1].weight)
 
     def test_array_glsl_400_compat(self):
-        """GLSL 400 (MaterialX) supports 1D T[N](...) init and rejects multi-dim arrays."""
+        """GLSL 400 (MaterialX) supports 1D T[N](...) init and emulates multi-dim arrays as 1D."""
         buf = io.StringIO()
         sh = frag.Generator(buf, glsl_version='400')
 
-        with pytest.raises(NotImplementedError, match='GLSL 430'):
-            sh.array(sh.Float4, (2, 3))
+        with sh.function('add_grid')(
+            src=sh.array(sh.Float4, (2, 3)),
+            dst=sh.Out(sh.array(sh.Float4, (2, 3))),
+        ):
+            sh.dst = sh.src
+            with sh.for_(i=len(sh.src)):
+                with sh.for_(j=len(sh.src[0])):
+                    sh.dst[sh.i][sh.j] += sh.src[sh.i][sh.j]
 
         with sh.function('main')():
             sh.a = sh.array(sh.Float4, 2)([sh.Float4(1.0), sh.Float4(2.0)])
-            sh.b = sh.a[0] + sh.a[1]
+            sh.m = sh.array(sh.Float4, (2, 3))([
+                [sh.Float4(1.0), sh.Float4(2.0), sh.Float4(3.0)],
+                [sh.Float4(4.0), sh.Float4(5.0), sh.Float4(6.0)],
+            ])
+            sh.out_m = sh.array(sh.Float4, (2, 3))()
+            sh.add_grid(src=sh.m, dst=sh.out_m)
+            sh.row = sh.out_m[1]
+            sh.out_m[0] = sh.row
+            sh.out_m[0][2].xyz += sh.Float3(0.5)
+            sh.b = sh.a[0] + sh.out_m[0][2]
 
         src = buf.getvalue()
         assert 'vec4[2](vec4(1.0), vec4(2.0))' in src
+        assert 'vec4 m[6] = vec4[6](' in src
+        assert 'dst[i * 3 + j] += src[i * 3 + j];' in src
+        assert 'vec4 row[3] = vec4[3](out_m[3], out_m[4], out_m[5]);' in src
 
         with tempfile.NamedTemporaryFile('w', suffix='.frag', delete=False) as f:
             f.write(src)
@@ -361,13 +391,8 @@ class TestArrays:
             with pytest.raises(TypeError, match='Returning arrays'):
                 sh.function('bad_return', sh.array(sh.Float, 2))()
 
-            # OSL rejects multi-dimensional arrays (both tuple and nested)
-            # and arrays of structs containing array fields
+            # OSL rejects arrays of structs containing array fields
             if ctx_cls is OslTestContext:
-                with pytest.raises(NotImplementedError, match='OSL'):
-                    sh.array(sh.Float, (2, 3))
-                with pytest.raises(NotImplementedError, match='OSL'):
-                    sh.array(sh.array(sh.Float, 3), 2)
                 sh.struct('WithArr')(vals=sh.array(sh.Float, 2))
                 with pytest.raises(NotImplementedError, match='OSL'):
                     sh.array(sh.WithArr, 2)
@@ -429,8 +454,16 @@ class TestArrays:
                             f=sh.f,
                         )
 
-                # OSL rejects multi-component swizzles on array elements
+                # OSL rejects passing a flattened multi-dim slice directly to a function
+                # and rejects multi-component swizzles on array elements
                 if ctx_cls is OslTestContext:
+                    sh.grid = sh.array(sh.Float, (2, 2))()
+                    with pytest.raises(RuntimeError, match='multi-dimensional array slice'):
+                        sh.check_errors(
+                            arr_param=sh.grid[0],
+                            f=sh.f,
+                        )
+
                     sh.v_arr = sh.array(sh.Float3, 2)()
                     with pytest.raises(AttributeError):
                         _ = sh.v_arr[0].xy

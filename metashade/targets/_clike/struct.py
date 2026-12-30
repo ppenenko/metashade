@@ -60,7 +60,7 @@ class Struct(BaseType, StructBase):
                     )
                 value = kwargs[member_name]
                 ref = member_def.dtype._get_value_ref(value)
-                if ref is None:
+                if ref is None or getattr(ref, '_flat_base', None) is not None:
                     ref = member_def.dtype(value)
                 member_refs.append(str(ref))
 

@@ -1,6 +1,7 @@
 struct Palette
 {
 	color colors[2];
+	float grid[4];
 };
 
 struct Entry
@@ -14,14 +15,16 @@ void fill_palette(output Palette p)
 	p.colors[0] = color(1.0);
 	p.colors[1] = color(0.5);
 	p.colors[0].r += 0.25;
+	p.grid[2] = 2.0;
+	p.grid[2] += 0.5;
 }
 
 color use_structs()
 {
-	Palette p = {{color(1.0), color(0.5)}};
+	Palette p = {{color(1.0), color(0.5)}, {1.0, 2.0, 3.0, 4.0}};
 	Entry entries[2];
 	entries[0].col = p.colors[0];
-	entries[0].weight = 1.0;
+	entries[0].weight = p.grid[2];
 	entries[0].weight += 0.5;
 	entries[1] = entries[0];
 	return entries[1].col * entries[1].weight;

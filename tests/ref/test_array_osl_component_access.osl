@@ -6,7 +6,10 @@ float osl_array_components(int idx)
 	color cols[2] = {color(0.5), color(0.25)};
 	cols[0].r = 1.0;
 	cols[1].g += 0.5;
-	return (vecs[0].x + vecs[1].y) + cols[0].r;
+	vector grid[4];
+	grid[2] = vector(1.0);
+	grid[2].z += 2.0;
+	return ((vecs[0].x + vecs[1].y) + cols[0].r) + grid[2].z;
 }
 
 shader main()

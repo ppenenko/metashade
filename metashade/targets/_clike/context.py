@@ -265,6 +265,14 @@ class Function:
                     raise RuntimeError(
                         f"Argument missing for parameter '{param_name}'"
                     )
+            if getattr(arg, '_flat_base', None) is not None:
+                raise RuntimeError(
+                    f"Parameter '{param_name}': passing a multi-dimensional "
+                    "array slice directly as a function argument is not "
+                    "supported on targets that emulate multi-dimensional "
+                    "arrays as 1D; copy the slice to a local variable or "
+                    "pass the whole array instead"
+                )
             # Get the dtype class from the factory and use it for type checking
             if (
                 getattr(arg, '_is_initializer_list', False)

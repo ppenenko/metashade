@@ -1,0 +1,21 @@
+void add_grid(vector src[6], output vector dst[6], output vector acc[6])
+{
+	dst = src;
+	for (int i = 0; i < 2; i += 1)
+	{
+		for (int j = 0; j < 3; j += 1)
+		{
+			acc[i * 3 + j] += src[i * 3 + j];
+		}
+	}
+}
+
+shader main()
+{
+	vector g0[6] = {vector(1.0), vector(2.0), vector(3.0), vector(4.0), vector(5.0), vector(6.0)};
+	vector g1[6];
+	vector g2[6];
+	g2 = g0;
+	add_grid(g0, g1, g2);
+}
+

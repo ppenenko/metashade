@@ -13,6 +13,7 @@
 # limitations under the License.
 
 import inspect
+import math
 import types
 import re
 import metashade.targets._base.dtypes as base_dtypes
@@ -50,16 +51,20 @@ class Generator(base.Generator):
         return f"{type_name}({', '.join(member_strs)})"
 
     def _validate_array_dims(self, dims):
-        if len(dims) > 1 and not self._supports_multidim_arrays:
-            raise NotImplementedError(
-                "Multi-dimensional arrays are not supported by this target"
-            )
+        pass
 
     def _validate_array_element_type(self, element_type):
         pass
 
     def _format_array_decl(self, element_type_name, identifier, dims):
-        """Format an array variable or parameter declaration."""
+        """Format an array variable or parameter declaration.
+
+        On targets without native multi-dimensional array support (such as
+        OSL and GLSL < 430), multi-dimensional arrays are emulated as a
+        flattened 1D array of size ``prod(dims)``.
+        """
+        if len(dims) > 1 and not self._supports_multidim_arrays:
+            dims = (math.prod(dims),)
         dims_str = ''.join(f'[{dim}]' for dim in dims)
         return f'{element_type_name} {identifier}{dims_str}'
 

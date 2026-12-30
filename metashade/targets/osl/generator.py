@@ -25,12 +25,6 @@ class Generator(clike.Generator):
         super().__init__(file_)
         self._register_dtypes(dtypes.__name__)
 
-    def _validate_array_dims(self, dims):
-        if len(dims) > 1:
-            raise NotImplementedError(
-                "Multi-dimensional arrays are not supported in OSL"
-            )
-
     def _validate_array_element_type(self, element_type):
         if issubclass(element_type, clike_struct.Struct):
             for member_def in element_type._member_defs.values():
