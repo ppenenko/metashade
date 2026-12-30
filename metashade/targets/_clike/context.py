@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 import abc
 
 import metashade.targets._base.context as base
@@ -24,8 +26,9 @@ class Param:
     """
     _direction_str: str = ""  # "" for in, "out", "inout"
     
-    def __init__(self, dtype_factory):
+    def __init__(self, dtype_factory, *, doc: str | None = None):
         self.dtype_factory = dtype_factory
+        self.doc = doc
     
     @property
     def direction_str(self):
@@ -35,8 +38,8 @@ class Param:
 class In(Param):
     """Input parameter - supports default values."""
     
-    def __init__(self, dtype_factory, *, default=None):
-        super().__init__(dtype_factory)
+    def __init__(self, dtype_factory, *, default=None, doc: str | None = None):
+        super().__init__(dtype_factory, doc=doc)
         self.default = default
 
 
@@ -57,7 +60,16 @@ class FunctionDecl:
     
     Short-lived object that creates a persistent Function object.
     '''
-    def __init__(self, sh, name, return_type, doc = None):
+    def __init__(
+        self,
+        sh,
+        name,
+        return_type,
+        doc: str | None = None,
+        return_doc: str | None = None,
+        *,
+        comment: str | None = None,
+    ):
         self._sh = sh
         self._name = name
         self._return_dtype_factory = (
@@ -65,6 +77,8 @@ class FunctionDecl:
             else return_type
         )
         self._doc = doc
+        self._return_doc = return_doc
+        self._comment = doc if comment is None else comment
         self._param_defs = dict()
 
     def __call__(self, **kwargs):
@@ -131,14 +145,15 @@ class FunctionDecl:
                 name=self._name,
                 return_type=self._return_dtype_factory,
                 param_defs=dict(self._param_defs),
-                doc=self._doc
+                doc=self._doc,
+                return_doc=self._return_doc,
             )
         )
 
     def __enter__(self):
         '''Begin function definition and return a FunctionDef for the body.'''
-        if self._doc is not None:
-            for line in self._doc.strip().split('\n'):
+        if self._comment is not None:
+            for line in self._comment.strip().split('\n'):
                 # Escape non-ASCII characters to \uXXXX format for safe output
                 safe_line = line.strip().encode(
                     'ascii', 'backslashreplace'
@@ -169,7 +184,8 @@ class FunctionDecl:
                 name=self._name,
                 return_type=self._return_dtype_factory,
                 param_defs=dict(self._param_defs),
-                doc=self._doc
+                doc=self._doc,
+                return_doc=self._return_doc,
             )
         )
         
@@ -234,13 +250,22 @@ class Function:
     Callable representing a function. Holds metadata for reflection
     and function calls. Has independent lifetime from FunctionDecl.
     '''
-    def __init__(self, sh, name, return_type, param_defs, doc = None):
+    def __init__(
+        self,
+        sh,
+        name,
+        return_type,
+        param_defs,
+        doc: str | None = None,
+        return_doc: str | None = None,
+    ):
         self._sh = sh
         self._name = name
         self._return_dtype_factory = return_type
         # Make a copy of parameter definitions for reflection
         self._param_defs = dict(param_defs)
         self._doc = doc
+        self._return_doc = return_doc
 
     def __call__(self, **kwargs):
         '''Generate a function call.'''

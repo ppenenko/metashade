@@ -9,7 +9,9 @@ per-file-ignores =
     metashade/std/surf/pbr/*.py:F821
     metashade/targets/hlsl/sm6/dtypes.py:F821
     tests/_exports.py:F821
+    tests/mtlx/test_mtlx_docs.py:F821
     tests/test_arrays.py:F821
     tests/test_bool.py:F821
+    tests/test_docstrings.py:F821
     tests/test_instantiate.py:F821
     tests/test_out_params.py:F821

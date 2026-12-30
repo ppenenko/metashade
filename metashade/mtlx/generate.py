@@ -108,8 +108,8 @@ class GeneratorContext:
     def add_node_impl(
         self,
         func_name: str,
-        mx_doc_string: str,
-        nodedef_name: str = None,
+        mx_doc_string: str | None = None,
+        nodedef_name: str | None = None,
         input_metadata: dict | None = None,
     ) -> mx.NodeDef | None:
         """
@@ -117,12 +117,14 @@ class GeneratorContext:
         
         Args:
             func_name: Name of the generated function
-            mx_doc_string: Documentation string
+            mx_doc_string: Documentation string; defaults to the function's
+                           reflected ``_doc`` if omitted or ``None``
             nodedef_name: If provided, reference this existing MaterialX nodedef
                           instead of creating a new one. Used for overrides.
             input_metadata: Mapping of parameter names to
                             ``InputMetadata``.  The ``.doc`` field overrides
-                            the generic ``"Input parameter {name}"`` default.
+                            the reflected ``param.doc`` and generic
+                            ``"Input parameter {name}"`` defaults.
 
         Returns:
             The new nodedef, or ``None`` if *nodedef_name* references an
@@ -134,6 +136,8 @@ class GeneratorContext:
         if nodedef_name is None:
             nodedef_name = f'ND_{node_category}'
 
+        node_doc = func._doc or '' if mx_doc_string is None else mx_doc_string
+
         if self._nodedef_doc is not None:
             # Create new nodedef
             nodedef = self._nodedef_doc.addNodeDef(
@@ -141,7 +145,7 @@ class GeneratorContext:
                 node=node_category,
                 type=''  # Empty type means no auto-created output
             )
-            nodedef.setDocString(mx_doc_string)
+            nodedef.setDocString(node_doc)
 
             # Add parameters in their original order, skipping codegen-injected
             # params (closureData) that don't belong in the nodedef schema.
@@ -155,11 +159,14 @@ class GeneratorContext:
 
                 if is_output:
                     output_param = nodedef.addOutput(param_name, param_type)
-                    output_param.setDocString(f'Output parameter {param_name}')
+                    doc = param.doc or f'Output parameter {param_name}'
+                    output_param.setDocString(doc)
                 else:
                     input_param = nodedef.addInput(param_name, param_type)
                     metadata = (input_metadata or {}).get(param_name)
-                    doc = metadata.doc if metadata is not None else None
+                    doc = (
+                        metadata.doc if metadata is not None else None
+                    ) or param.doc
                     if not doc:
                         doc = f'Input parameter {param_name}'
                     input_param.setDocString(doc)
@@ -178,7 +185,7 @@ class GeneratorContext:
         impl.setTarget(self._mx_target_name)
         impl.setFile(self._src_file_name)
         impl.setFunction(func_name)
-        impl.setDocString(mx_doc_string)
+        impl.setDocString(node_doc)
         return nodedef
 
     def add_std_pyfunc_node_impl(self, pyfunc: Callable, nodegroup: str) -> None:
@@ -201,7 +208,7 @@ class GeneratorContext:
         MaterialX source-code nodes return their results through output
         parameters, so this generates a wrapper that assigns the return
         value of *func* to the output ``out``.  The node category is the
-        function name, and the nodedef takes its doc and input defaults
+        function name, and the nodedef takes its docs and input defaults
         from the function's reflection data.
 
         Args:
@@ -216,14 +223,17 @@ class GeneratorContext:
         mx_return_type = dtypes.metashade_to_mtlx(return_type)
         node_func_name = f'mx_{node_category}_{mx_return_type}'
 
-        with sh.function(node_func_name)(**param_defs, out_=sh.Out(return_type)):
+        summary = (func._doc or '').strip().split('\n')[0]
+        output_doc = func._return_doc or summary or None
+
+        with sh.function(node_func_name)(
+            **param_defs,
+            out_=sh.Out(return_type, doc=output_doc),
+        ):
             sh.out_ = func(
                 **{name: getattr(sh, name) for name in param_defs}
             )
 
-        # TODO: parameter docs, see
-        # https://github.com/metashade/metashade/issues/274
-        summary = (func._doc or '').strip().split('\n')[0]
         nodedef = self.add_node_impl(
             func_name=node_func_name,
             mx_doc_string=summary,
@@ -251,7 +261,8 @@ class GeneratorContext:
         # use the conventional name even though ``out`` is a GLSL keyword.
         mx_output = nodedef.getOutput('out_')
         mx_output.setName('out')
-        mx_output.setDocString(summary)
+        if output_doc is None:
+            mx_output.setDocString('')
 
 class GlslGeneratorContext(GeneratorContext):
     @property
