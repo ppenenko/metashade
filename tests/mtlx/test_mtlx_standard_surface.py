@@ -135,3 +135,135 @@ class TestStandardSurface:
             permutation.surfaceshader_filename, subdir=subdir,
         ) as mtlx_ctx:
             mtlx_ctx.write(ng_doc)
+
+
+class TestStandardSurfaceRootedIncludes:
+    """Regression tests for issue #284: rooted #include paths.
+
+    Generated GLSL overrides must emit library-rooted #include paths
+    (e.g. ``libraries/pbrlib/genglsl/mx_conductor_bsdf.glsl``) so that
+    MaterialX shader generation succeeds with default
+    ``mx.getDefaultDataSearchPath()`` alone — without manually adding
+    ``libraries/pbrlib/genglsl`` to the search path.
+    """
+
+    @pytest.mark.parametrize(
+        "lobes",
+        [
+            pytest.param(standard_surface.LobeFlags(), id="full"),
+            pytest.param(
+                standard_surface.LobeFlags(coat=False, subsurface=False),
+                id="coat0_subsurface0",
+            ),
+        ],
+    )
+    def test_default_search_path_glsl_codegen(self, aswf_lib_doc, lobes, tmp_path):
+        """Generated overrides use rooted #includes and compile with default search paths."""
+        import re
+        import shutil
+        import subprocess
+        import MaterialX.PyMaterialXGenShader as mx_gen_shader
+        import MaterialX.PyMaterialXGenGlsl as mx_gen_glsl
+        from metashade.mtlx.generate import GlslGeneratorContext
+
+        override_dir = tmp_path / "override"
+        override_dir.mkdir()
+
+        permutation = standard_surface.Permutation(aswf_lib_doc, lobes=lobes)
+        with GlslGeneratorContext(
+            base_name=permutation.func_name,
+            out_dir=override_dir,
+            impl_only=False,
+        ) as glsl_ctx:
+            permutation.generate_bsdf(glsl_ctx, aswf_lib_doc)
+            glsl_path = glsl_ctx._src_path
+
+        ng_doc = permutation.generate_surfaceshader_nodegraph()
+        mx.writeToXmlFile(
+            ng_doc, str(override_dir / permutation.surfaceshader_filename)
+        )
+
+        # 1. Verify every #include directive uses a library-rooted POSIX path.
+        includes = re.findall(
+            r'^#include\s+"([^"]+)"',
+            glsl_path.read_text(encoding="utf-8"),
+            flags=re.MULTILINE,
+        )
+        assert includes, "Expected #include directives in generated GLSL"
+        for inc in includes:
+            assert inc.startswith("libraries/pbrlib/genglsl/"), (
+                f"Expected library-rooted include path, got: {inc!r}"
+            )
+            assert "\\" not in inc and ".." not in inc
+
+        # 2. Load override + stdlib and generate GLSL using ONLY default
+        #    mx.getDefaultDataSearchPath() (NO pbrlib/genglsl appended).
+        default_sp = mx.getDefaultDataSearchPath()
+        lib = mx.createDocument()
+        mx.loadLibraries(
+            [override_dir.name], mx.FileSearchPath(str(tmp_path)), lib
+        )
+        mx.loadLibraries(mx.getDefaultDataLibraryFolders(), default_sp, lib)
+
+        category = (
+            permutation._surfaceshader_category
+            if permutation.name_suffix
+            else "standard_surface"
+        )
+        material_xml = f"""<?xml version="1.0"?>
+<materialx version="1.39">
+  <{category} name="SR_test" type="surfaceshader" />
+  <surfacematerial name="M_test" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_test" />
+  </surfacematerial>
+</materialx>
+"""
+        mat_doc = mx.createDocument()
+        mx.readFromXmlString(mat_doc, material_xml)
+        mat_doc.setDataLibrary(lib)
+
+        shadergen = mx_gen_glsl.GlslShaderGenerator.create()
+        cms = mx_gen_shader.DefaultColorManagementSystem.create(
+            shadergen.getTarget()
+        )
+        cms.loadLibrary(lib)
+        shadergen.setColorManagementSystem(cms)
+
+        context = mx_gen_shader.GenContext(shadergen)
+        context.registerSourceCodeSearchPath(default_sp)
+
+        # 3. Verify deduplication: rooted include resolves to the exact same
+        #    normalized FilePath as the stock SourceCodeNode implementation.
+        conductor_impl = next(
+            i for i in lib.getImplementations()
+            if i.getTarget() == "genglsl"
+            and i.getNodeDefString().endswith("conductor_bsdf")
+        )
+        stock_resolved = context.resolveSourceFile(
+            mx.FilePath(conductor_impl.getAttribute("file")),
+            mx.FilePath(conductor_impl.getActiveSourceUri()).getParentPath(),
+        )
+        rooted_resolved = context.resolveSourceFile(
+            mx.FilePath("libraries/pbrlib/genglsl/mx_conductor_bsdf.glsl"),
+            mx.FilePath(str(override_dir)),
+        )
+        assert stock_resolved.asString() == rooted_resolved.asString()
+
+        # 4. Generate pixel shader and compile with glslang if available.
+        elem = mx_gen_shader.findRenderableElements(mat_doc)[0]
+        shader = shadergen.generate("test_ss", elem, context)
+        frag_src = shader.getSourceCode(mx_gen_shader.PIXEL_STAGE)
+        assert permutation.func_name in frag_src
+
+        glslang_exe = shutil.which("glslang") or shutil.which("glslangValidator")
+        if glslang_exe:
+            frag_path = tmp_path / "test_ss.frag"
+            frag_path.write_text(frag_src, encoding="utf-8")
+            result = subprocess.run(
+                [glslang_exe, "-S", "frag", str(frag_path)],
+                capture_output=True,
+                text=True,
+            )
+            assert result.returncode == 0, (
+                f"{glslang_exe} failed:\n{result.stdout}\n{result.stderr}"
+            )

@@ -34,7 +34,7 @@ from dataclasses import dataclass
 import MaterialX as mx
 
 from metashade.mtlx.generate import GlslGeneratorContext
-from metashade.mtlx.mtlx_reflection import acquire_function
+from metashade.mtlx.mtlx_reflection import acquire_function, resolve_include_path
 from metashade.mtlx.dtypes import (
     mtlx_to_metashade_dtype,
     register_mtlx_closure_structs,
@@ -879,7 +879,7 @@ def _acquire_aswf_sourcecode_nodes(sh, aswf_lib_doc, node_names):
         assert impl is not None, (
             f"Could not find genglsl impl for {name}"
         )
-        file_path = impl.getAttribute("file")
+        file_path = resolve_include_path(impl)
         by_file.setdefault(file_path, []).append((name, impl))
 
     for file_path in sorted(by_file):

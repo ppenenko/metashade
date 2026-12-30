@@ -26,6 +26,7 @@ mx = pytest.importorskip("MaterialX")
 from metashade.mtlx.mtlx_reflection import (
     acquire_function,
     acquire_library_functions,
+    resolve_include_path,
 )
 
 
@@ -73,3 +74,59 @@ class TestAcquireFunction:
         assert func is not None
         assert func._name == "mx_fractal3d_float"
         assert hasattr(sh, "mx_fractal3d_float")
+
+
+class TestResolveIncludePath:
+    """Tests for library-rooted MaterialX #include path resolution."""
+
+    def test_pbrlib_and_stdlib_impls(self, aswf_lib_doc: mx.Document):
+        """Stock pbrlib and stdlib impls resolve relative to the data root."""
+        impls = {
+            (i.getTarget(), i.getAttribute("function")): i
+            for i in aswf_lib_doc.getImplementations()
+        }
+
+        conductor = impls[("genglsl", "mx_conductor_bsdf")]
+        assert resolve_include_path(conductor) == (
+            "libraries/pbrlib/genglsl/mx_conductor_bsdf.glsl"
+        )
+
+        fractal = impls[("genglsl", "mx_fractal3d_float")]
+        assert resolve_include_path(fractal) == (
+            "libraries/stdlib/genglsl/mx_fractal3d_float.glsl"
+        )
+
+    def test_normalizes_parent_traversal(self, tmp_path):
+        """Parent-directory '..' segments in file attributes are collapsed."""
+        doc = mx.createDocument()
+        impl = doc.addImplementation("IM_test_parent_traversal")
+        impl.setAttribute("file", "../genglsl/mx_image_float.glsl")
+        impl.setSourceUri(
+            str(tmp_path / "libraries" / "stdlib" / "genmsl" / "impl.mtlx")
+        )
+
+        search_path = mx.FileSearchPath(str(tmp_path))
+        assert resolve_include_path(impl, search_path=search_path) == (
+            "libraries/stdlib/genglsl/mx_image_float.glsl"
+        )
+
+    def test_custom_checkout_fallback(self, tmp_path):
+        """Libraries outside search_path fall back to anchoring at 'libraries'."""
+        doc = mx.createDocument()
+        impl = doc.addImplementation("IM_test_fallback")
+        impl.setAttribute("file", "mx_conductor_bsdf.glsl")
+        impl.setSourceUri(
+            str(tmp_path / "custom_mtlx" / "libraries" / "pbrlib" / "genglsl" / "impl.mtlx")
+        )
+
+        empty_search_path = mx.FileSearchPath()
+        assert resolve_include_path(impl, search_path=empty_search_path) == (
+            "libraries/pbrlib/genglsl/mx_conductor_bsdf.glsl"
+        )
+
+    def test_empty_source_uri_returns_bare_file(self):
+        """In-memory implementations without a source URI preserve the file attribute."""
+        doc = mx.createDocument()
+        impl = doc.addImplementation("IM_test_in_memory")
+        impl.setAttribute("file", "mx_custom.glsl")
+        assert resolve_include_path(impl) == "mx_custom.glsl"

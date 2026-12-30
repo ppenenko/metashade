@@ -1,11 +1,11 @@
-#include "mx_artistic_ior.glsl"
-#include "mx_conductor_bsdf.glsl"
-#include "mx_dielectric_bsdf.glsl"
-#include "mx_layer_bsdf.glsl"
-#include "mx_mix_bsdf.glsl"
-#include "mx_oren_nayar_diffuse_bsdf.glsl"
-#include "mx_roughness_anisotropy.glsl"
-#include "mx_sheen_bsdf.glsl"
+#include "libraries/pbrlib/genglsl/mx_artistic_ior.glsl"
+#include "libraries/pbrlib/genglsl/mx_conductor_bsdf.glsl"
+#include "libraries/pbrlib/genglsl/mx_dielectric_bsdf.glsl"
+#include "libraries/pbrlib/genglsl/mx_layer_bsdf.glsl"
+#include "libraries/pbrlib/genglsl/mx_mix_bsdf.glsl"
+#include "libraries/pbrlib/genglsl/mx_oren_nayar_diffuse_bsdf.glsl"
+#include "libraries/pbrlib/genglsl/mx_roughness_anisotropy.glsl"
+#include "libraries/pbrlib/genglsl/mx_sheen_bsdf.glsl"
 // Rodrigues' rotation formula.
 // 
 // Private copy of the stdlib rotate3d helper.  Avoids

@@ -25,6 +25,11 @@ Source-code functions are MaterialX implementations that have 'file' and
 graph-based implementations defined in MaterialX XML.
 """
 
+import os
+from pathlib import Path, PurePosixPath
+
+import MaterialX as mx
+
 from metashade.mtlx.dtypes import mtlx_to_metashade_dtype, register_mtlx_closure_structs
 from metashade.targets._clike.context import FunctionDecl
 
@@ -164,6 +169,63 @@ def acquire_library_functions(sh, lib_doc, target: str) -> dict[str, 'Function']
     return functions
 
 
+def resolve_include_path(
+    impl: mx.Implementation,
+    search_path: mx.FileSearchPath | None = None,
+) -> str:
+    """Resolve an implementation's ``file`` attribute to a rooted POSIX include path.
+
+    In stock MaterialX, an ``<implementation>`` element's ``file`` attribute is
+    relative to the ``.mtlx`` document that defines it (e.g.
+    ``mx_conductor_bsdf.glsl`` inside ``libraries/pbrlib/genglsl/``).  When a
+    Metashade-generated shader in another directory emits ``#include`` for that
+    file, MaterialX's ``ShaderStage::addInclude()`` resolves it via
+    ``GenContext::resolveSourceFile()`` against the registered source-code
+    search path (without prepending ``GenOptions::libraryPrefix``).
+
+    Standard MaterialX consumers (``getDefaultDataSearchPath()``,
+    ``MaterialXView``, ``MaterialXTest``, and OpenUSD Hydra Storm) register the
+    MaterialX data root — the parent directory of ``libraries/`` — as the
+    source-code search path.  This helper therefore returns a POSIX path rooted
+    at the matching search-path root (e.g.
+    ``"libraries/pbrlib/genglsl/mx_conductor_bsdf.glsl"``), so includes resolve
+    with default search paths and deduplicate identically against stock
+    ``SourceCodeNode`` definitions.
+
+    Falls back to anchoring at a default library folder (e.g. ``libraries``) if
+    *impl* was loaded outside *search_path*, or to the raw ``file`` attribute
+    if *impl* has no active source URI.
+    """
+    file_attr = impl.getAttribute("file")
+    source_uri = impl.getActiveSourceUri()
+    if not file_attr or not source_uri:
+        return file_attr
+
+    full_path = (Path(source_uri).parent / file_attr).resolve()
+
+    if search_path is None:
+        search_path = mx.getDefaultDataSearchPath()
+
+    for root_str in search_path.asString().split(os.pathsep):
+        if not root_str:
+            continue
+        root = Path(root_str).resolve()
+        try:
+            return full_path.relative_to(root).as_posix()
+        except ValueError:
+            continue
+
+    # Fallback when the library was loaded from a custom checkout not in
+    # search_path: anchor at the rightmost default library folder.
+    lib_folders = set(mx.getDefaultDataLibraryFolders())
+    parts = full_path.parts
+    for i in range(len(parts) - 1, -1, -1):
+        if parts[i] in lib_folders:
+            return PurePosixPath(*parts[i:]).as_posix()
+
+    return Path(file_attr).as_posix()
+
+
 def generate_wrapper_func(sh, impl, suffix: str = "_metashade", body=None):
     """
     Generate a wrapper function for a MaterialX implementation.
@@ -192,8 +254,8 @@ def generate_wrapper_func(sh, impl, suffix: str = "_metashade", body=None):
     if nodedef is None:
         return None
     
-    # Include the source file
-    sh.include(file_attr)
+    # Include the source file using a library-rooted path
+    sh.include(resolve_include_path(impl))
     
     # Acquire the original function (no emission)
     orig_func = acquire_function(sh, impl)
