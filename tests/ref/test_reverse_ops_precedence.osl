@@ -1,0 +1,23 @@
+float test_reverse_ops_precedence(float a, float b, vector v1, vector v2)
+{
+	float r1 = 1.0 - (a + b);
+	float r2 = 1.0 - (a - b);
+	float r3 = 1.0 / (a * b);
+	float r4 = 1.0 / (a / b);
+	float r5 = 1.0 / (a + b);
+	float r6 = 1.0 - (-a);
+	float r7 = 1.0 - (-(a + b));
+	float r8 = a - (-b);
+	float r9 = 2.0 * (1.0 - a);
+	float r10 = (1.0 - a) * (1.0 + b);
+	vector vr1 = 1.0 - (v1 + v2);
+	vector vr2 = 1.0 / (v1 * v2);
+	vector vr3 = 1.0 - (-v1);
+	vector vr4 = (a + b) - (v1 + v2);
+	return ((((((((((((r1 + r2) + r3) + r4) + r5) + r6) + r7) + r8) + r9) + r10) + vr1.x) + vr2.x) + vr3.x) + vr4.x;
+}
+
+shader main()
+{
+}
+

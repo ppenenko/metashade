@@ -140,52 +140,40 @@ class _RawVector(clike.ArithmeticType):
     def _get_binary_operator_result_type(cls):
         return cls
 
-    def _rhs_binary_operator(self, rhs, op : str):
-        if self.__class__ != rhs.__class__:
-            return NotImplemented
-
-        self._check_dims(rhs)
-
-        return_type = self.__class__._get_binary_operator_result_type()
-        result = self._sh._instantiate_dtype(
-            return_type,
-            self.__class__._format_binary_operator(
-                self, rhs, op
-            )
-        )
-        result._expr_type = ExprType.ARITHMETIC
-        return result
-
-    def _instantiate_scalar_op(self, lhs : str, rhs : str, op : str):
+    def _instantiate_scalar_op(self, lhs, rhs, op : str):
         result = self._sh._instantiate_dtype(
             self.__class__,
             self.__class__._format_binary_operator(lhs, rhs, op)
         )
         result._expr_type = ExprType.ARITHMETIC
         return result
-    
-    def _per_element_or_scalar(self, rhs, op : str):
-        per_element_result = self._rhs_binary_operator(rhs, op)
-        if per_element_result != NotImplemented:
-            return per_element_result
 
-        if rhs.__class__ == self._element_type:
-            return self._instantiate_scalar_op(self, rhs, op)
-        else:
-            return NotImplemented
+    def _rhs_binary_operator(self, rhs, op : str):
+        if self.__class__ == rhs.__class__:
+            self._check_dims(rhs)
 
-    def __mul__(self, rhs):
-        return self._per_element_or_scalar(rhs, '*')
+            return_type = self.__class__._get_binary_operator_result_type()
+            result = self._sh._instantiate_dtype(
+                return_type,
+                self.__class__._format_binary_operator(
+                    self, rhs, op
+                )
+            )
+            result._expr_type = ExprType.ARITHMETIC
+            return result
 
-    def __rmul__(self, lhs):
+        rhs_ref = self._element_type._get_value_ref(rhs)
+        if rhs_ref is not None:
+            return self._instantiate_scalar_op(self, rhs_ref, op)
+
+        return NotImplemented
+
+    def _lhs_binary_operator(self, lhs, op : str):
         lhs_ref = self._element_type._get_value_ref(lhs)
         if lhs_ref is not None:
-            return self._instantiate_scalar_op(lhs_ref, self, '*')
-        else:
-            return NotImplemented
-        
-    def __truediv__ (self, rhs):
-        return self._per_element_or_scalar(rhs, '/')
+            return self._instantiate_scalar_op(lhs_ref, self, op)
+
+        return NotImplemented
 
     def dot(self, rhs):
         self._check_dims(rhs)

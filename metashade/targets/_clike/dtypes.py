@@ -20,7 +20,7 @@ class ExprType(Enum):
     """Expression type for determining when parentheses are needed."""
     NONE = auto()       # Simple term (variable, literal) - no wrapping
     ARITHMETIC = auto() # Compound expression (a + b) - wrap in binary ops
-    NEGATION = auto()   # Negation result (-a) - wrap only when negating again
+    NEGATION = auto()   # Negation result (-a) - wrap when negating again or subtracting
 
 class BaseType(base.BaseType):
     @classmethod
@@ -134,7 +134,14 @@ class ArithmeticType(BaseType):
             lhs_expr = f'({lhs_expr})'
 
         rhs_expr = str(rhs)
-        if ArithmeticType._needs_parens_in_binary_op(rhs):
+        if (
+            ArithmeticType._needs_parens_in_binary_op(rhs)
+            or (
+                op == '-'
+                and getattr(rhs, '_expr_type', ExprType.NONE)
+                    == ExprType.NEGATION
+            )
+        ):
             rhs_expr = f'({rhs_expr})'
 
         return f'{lhs_expr} {op} {rhs_expr}'
@@ -155,6 +162,22 @@ class ArithmeticType(BaseType):
         result._expr_type = ExprType.ARITHMETIC
         return result
 
+    def _lhs_binary_operator(self, lhs, op):
+        lhs_ref = self.__class__._get_value_ref(lhs)
+        if lhs_ref is None:
+            return NotImplemented
+
+        result = self._sh._instantiate_dtype(
+            self.__class__,
+            self.__class__._format_binary_operator(
+                lhs = lhs_ref,
+                rhs = self,
+                op = op
+            )
+        )
+        result._expr_type = ExprType.ARITHMETIC
+        return result
+
     def _inplace_binary_operator(self, rhs, op):
         if not self._is_lvalue:
              raise RuntimeError("Can't modify an rvalue")
@@ -166,11 +189,17 @@ class ArithmeticType(BaseType):
     def __add__(self, rhs):
         return self._rhs_binary_operator(rhs, '+')
 
+    def __radd__(self, lhs):
+        return self._lhs_binary_operator(lhs, '+')
+
     def __iadd__(self, rhs):
         return self._inplace_binary_operator(rhs, '+')
 
     def __sub__(self, rhs):
         return self._rhs_binary_operator(rhs, '-')
+
+    def __rsub__(self, lhs):
+        return self._lhs_binary_operator(lhs, '-')
 
     def __isub__(self, rhs):
         return self._inplace_binary_operator(rhs, '-')
@@ -178,14 +207,23 @@ class ArithmeticType(BaseType):
     def __mul__(self, rhs):
         return self._rhs_binary_operator(rhs, '*')
 
+    def __rmul__(self, lhs):
+        return self._lhs_binary_operator(lhs, '*')
+
     def __imul__(self, rhs):
         return self._inplace_binary_operator(rhs, '*')
 
     def __div__(self, rhs):
         return self._rhs_binary_operator(rhs, '/')
+
+    def __rdiv__(self, lhs):
+        return self._lhs_binary_operator(lhs, '/')
     
     def __truediv__(self, rhs):
         return self._rhs_binary_operator(rhs, '/')
+
+    def __rtruediv__(self, lhs):
+        return self._lhs_binary_operator(lhs, '/')
 
     def __itruediv__(self, rhs):
         return self._inplace_binary_operator(rhs, '/')
