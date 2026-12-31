@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <implementation name="IM_metashade_burn_float_genglsl" nodedef="ND_burn_float" target="genglsl" file="metashade_stdlib_compositing_genglsl_impl.glsl" function="mx_metashade_burn_float" doc="Metashade override for MaterialX burn (float)" />
+  <implementation name="IM_metashade_burn_color3_genglsl" nodedef="ND_burn_color3" target="genglsl" file="metashade_stdlib_compositing_genglsl_impl.glsl" function="mx_metashade_burn_color3" doc="Metashade override for MaterialX burn (color3)" />
+  <implementation name="IM_metashade_burn_color4_genglsl" nodedef="ND_burn_color4" target="genglsl" file="metashade_stdlib_compositing_genglsl_impl.glsl" function="mx_metashade_burn_color4" doc="Metashade override for MaterialX burn (color4)" />
+  <implementation name="IM_metashade_dodge_float_genglsl" nodedef="ND_dodge_float" target="genglsl" file="metashade_stdlib_compositing_genglsl_impl.glsl" function="mx_metashade_dodge_float" doc="Metashade override for MaterialX dodge (float)" />
+  <implementation name="IM_metashade_dodge_color3_genglsl" nodedef="ND_dodge_color3" target="genglsl" file="metashade_stdlib_compositing_genglsl_impl.glsl" function="mx_metashade_dodge_color3" doc="Metashade override for MaterialX dodge (color3)" />
+  <implementation name="IM_metashade_dodge_color4_genglsl" nodedef="ND_dodge_color4" target="genglsl" file="metashade_stdlib_compositing_genglsl_impl.glsl" function="mx_metashade_dodge_color4" doc="Metashade override for MaterialX dodge (color4)" />
+  <implementation name="IM_metashade_disjointover_color4_genglsl" nodedef="ND_disjointover_color4" target="genglsl" file="metashade_stdlib_compositing_genglsl_impl.glsl" function="mx_metashade_disjointover_color4" doc="Metashade override for MaterialX disjointover (color4)" />
+  <implementation name="IM_metashade_premult_color4_genglsl" nodedef="ND_premult_color4" target="genglsl" file="metashade_stdlib_compositing_genglsl_impl.glsl" function="mx_metashade_premult_color4" doc="Metashade override for MaterialX premult (color4)" />
+  <implementation name="IM_metashade_unpremult_color4_genglsl" nodedef="ND_unpremult_color4" target="genglsl" file="metashade_stdlib_compositing_genglsl_impl.glsl" function="mx_metashade_unpremult_color4" doc="Metashade override for MaterialX unpremult (color4)" />
+</materialx>

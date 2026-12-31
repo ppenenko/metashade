@@ -12,7 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import numbers
 import metashade.targets._rtsl.dtypes as rtsl
 from . import _intrinsics
 
@@ -77,13 +76,14 @@ class Float4(_RawVectorF, rtsl.RawVector4):
             if xyz is None:
                 raise RuntimeError('"xyz" must be convertible to Float3')
 
-            if not isinstance(w, numbers.Number):
-                raise RuntimeError('"w" must be a scalar number')
+            w_ref = Float._get_value_ref(w)
+            if w_ref is None:
+                raise RuntimeError('"w" must be convertible to Float')
 
             expression = '{dtype}({xyz}, {w})'.format(
                 dtype = self.__class__._target_name,
                 xyz = xyz,
-                w = w
+                w = w_ref
             )
             super().__init__(expression)
 

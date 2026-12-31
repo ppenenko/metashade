@@ -77,3 +77,28 @@ class FloatIntrinsicsMixin:
         return self._sh._instantiate_dtype(
             self.__class__, f'radians({self})'
         )
+
+    def abs(self):
+        """Absolute value."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'abs({self})'
+        )
+
+    def min(self, b):
+        """Component-wise minimum."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'min({self}, {b})'
+        )
+
+    def max(self, b):
+        """Component-wise maximum."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'max({self}, {b})'
+        )
+
+    def smoothstep(self, a, b):
+        """Hermite smoothstep interpolation between edges a and b."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'smoothstep({a}, {b}, {self})'
+        )
+
