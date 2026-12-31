@@ -69,27 +69,36 @@ class TestFunctions:
             self._generate_add_func(sh)
             self._generate_ps_main_def(sh, ctx)
 
-    def test_kwarg_reorder(self):
-        ctx = HlslTestContext(as_lib = True)
+    @ctx_cls_hg
+    def test_kwarg_reorder(self, ctx_cls):
+        ctx = ctx_cls()
         with ctx as sh:
             self._generate_test_uniforms(sh)
 
-            sh.function('func', sh.Float4)(
+            with sh.function('func', sh.Float4)(
                 a = sh.Float4, c = sh.Float3
-            ).declare()
+            ):
+                sh.return_(sh.a + sh.Float4(xyz = sh.c, w = 1.0))
 
             with self._generate_ps_main_decl(sh, ctx):
-                sh.result = sh.PsOut()
-                sh.result.color = sh.func(c = sh.g_f3C, a = sh.g_f4A)
-                sh.return_(sh.result)
+                sh.c = sh.func(c = sh.g_f3C, a = sh.g_f4A)
+                if isinstance(ctx, HlslTestContext):
+                    sh.result = sh.PsOut()
+                    sh.result.color = sh.c
+                    sh.return_(sh.result)
+                else:
+                    sh.out_f4Color = sh.c
 
     def test_function_decl_call(self):
+        # HLSL-only: DXIL lib_6_5 allows linking calls to bodyless declarations;
+        # Vulkan GLSL SPIR-V requires definitions for called functions.
         ctx = HlslTestContext(as_lib = True)
         with ctx as sh:
             self._generate_add_func(sh, decl_only = True)
             self._generate_ps_main_def(sh, ctx)
 
     def test_included_function_call(self):
+        # HLSL-only: GLSL #include requires GL_GOOGLE_include_directive support.
         ctx = HlslTestContext()
         with ctx as sh:
             sh.include('include/add.hlsl')
@@ -207,8 +216,9 @@ class TestFunctions:
                 sh.result.color = sh.g_f4B
                 sh.return_(sh.result)
 
-    def test_func_no_args(self):
-        ctx = HlslTestContext()
+    @ctx_cls_hg
+    def test_func_no_args(self, ctx_cls):
+        ctx = ctx_cls()
         with ctx as sh:
             self._generate_test_uniforms(sh)
 
@@ -222,9 +232,12 @@ class TestFunctions:
                 sh.return_(sh.g_f4A)
 
             with self._generate_ps_main_decl(sh, ctx):
-                sh.result = sh.PsOut()
-                sh.result.color = sh.getA2() + sh.getA3()
-                sh.return_(sh.result)
+                if isinstance(ctx, HlslTestContext):
+                    sh.result = sh.PsOut()
+                    sh.result.color = sh.getA2() + sh.getA3()
+                    sh.return_(sh.result)
+                else:
+                    sh.out_f4Color = sh.getA2() + sh.getA3()
 
     @ctx_cls_hg  
     def test_func_out_param(self, ctx_cls):

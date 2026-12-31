@@ -6,7 +6,10 @@ cbuffer cb : register(b0)
 	float3 g_f3C;
 };
 
-float4 func(float4 a, float3 c);
+float4 func(float4 a, float3 c)
+{
+	return a + float4(c, 1.0);
+}
 
 struct PsOut
 {
@@ -15,8 +18,9 @@ struct PsOut
 
 PsOut main()
 {
+	float4 c = func(g_f4A, g_f3C);
 	PsOut result;
-	result.color = func(g_f4A, g_f3C);
+	result.color = c;
 	return result;
 }
 
