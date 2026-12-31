@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import pytest
 from metashade.util.testing import (
     ctx_cls_hg, ctx_cls_hgo, HlslTestContext, GlslTestContext
 )
@@ -195,3 +196,95 @@ class TestLerpReturnType:
                 assert result_str == 'lerp(a, b, t)'
             else:
                 assert result_str == 'mix(a, b, t)'
+
+
+class TestIntIntrinsics:
+    """Integer scalar and vector types must not expose float-only intrinsics."""
+
+    _FLOAT_ONLY_INTRINSICS = (
+        'sin', 'cos', 'acos', 'saturate', 'lerp',
+        'sqrt', 'pow', 'floor', 'ceil', 'ddx', 'ddy', 'clip'
+    )
+
+    @ctx_cls_hgo
+    def test_int_scalar_no_float_intrinsics(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            with sh.function('f')(v = sh.Int):
+                for name in self._FLOAT_ONLY_INTRINSICS:
+                    with pytest.raises(AttributeError):
+                        getattr(sh.v, name)
+
+                literal = sh.Int(1)
+                with pytest.raises(AttributeError):
+                    literal.sin()
+                with pytest.raises(AttributeError):
+                    literal.saturate()
+
+    @ctx_cls_hg
+    def test_int_vector_no_float_intrinsics(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            vec_types = [sh.Int2, sh.Int3, sh.Int4]
+            if issubclass(ctx_cls, HlslTestContext):
+                vec_types.insert(0, sh.Int1)
+
+            for vec_type in vec_types:
+                name_suffix = vec_type._get_dtype().__name__
+                with sh.function(f'f_{name_suffix}')(v = vec_type):
+                    for name in self._FLOAT_ONLY_INTRINSICS:
+                        with pytest.raises(AttributeError):
+                            getattr(sh.v, name)
+
+            v3 = sh.Int3((1, 2, 3))
+            with pytest.raises(AttributeError):
+                v3.acos()
+            with pytest.raises(AttributeError):
+                v3.saturate()
+
+    def test_hlsl_int_retains_numeric_intrinsics(self):
+        with HlslTestContext(no_file=True) as sh:
+            with sh.function('f_int')(a = sh.Int, b = sh.Int, c = sh.Int):
+                res_abs = sh.a.abs()
+                assert isinstance(res_abs, sh.Int._get_dtype())
+                assert str(res_abs) == 'abs(a)'
+
+                res_min = sh.a.min(sh.b)
+                assert isinstance(res_min, sh.Int._get_dtype())
+                assert str(res_min) == 'min(a, b)'
+
+                res_max = sh.a.max(sh.b)
+                assert isinstance(res_max, sh.Int._get_dtype())
+                assert str(res_max) == 'max(a, b)'
+
+                res_clamp = sh.a.clamp(sh.b, sh.c)
+                assert isinstance(res_clamp, sh.Int._get_dtype())
+                assert str(res_clamp) == 'clamp(a, b, c)'
+
+            with sh.function('f_int3')(a = sh.Int3, b = sh.Int3, c = sh.Int3):
+                res_abs = sh.a.abs()
+                assert isinstance(res_abs, sh.Int3._get_dtype())
+                assert str(res_abs) == 'abs(a)'
+
+                res_min = sh.a.min(sh.b)
+                assert isinstance(res_min, sh.Int3._get_dtype())
+                assert str(res_min) == 'min(a, b)'
+
+                res_max = sh.a.max(sh.b)
+                assert isinstance(res_max, sh.Int3._get_dtype())
+                assert str(res_max) == 'max(a, b)'
+
+                res_clamp = sh.a.clamp(sh.b, sh.c)
+                assert isinstance(res_clamp, sh.Int3._get_dtype())
+                assert str(res_clamp) == 'clamp(a, b, c)'
+
+    def test_hlsl_float_retains_float_and_numeric_intrinsics(self):
+        with HlslTestContext(no_file=True) as sh:
+            with sh.function('f_float')(
+                x = sh.Float, v = sh.Float3, m = sh.Float3x3
+            ):
+                assert str(sh.x.sin()) == 'sin(x)'
+                assert str(sh.x.abs()) == 'abs(x)'
+                assert str(sh.x.ddx()) == 'ddx(x)'
+                assert str(sh.v.saturate()) == 'saturate(v)'
+                assert str(sh.v.clamp(0.0, 1.0)) == 'clamp(v, 0.0, 1.0)'
+                assert str(sh.m.sin()) == 'sin(m)'
+                assert str(sh.m.abs()) == 'abs(m)'

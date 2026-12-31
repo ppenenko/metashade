@@ -17,9 +17,12 @@ import metashade.targets._rtsl.dtypes as rtsl
 import numbers
 from . import _auto_float_intrinsics, _auto_numeric_intrinsics
 
-class _AnyLayoutMixin(
+class _NumericAnyLayoutMixin(_auto_numeric_intrinsics.AnyLayoutMixin):
+    pass
+
+class _FloatAnyLayoutMixin(
     _auto_float_intrinsics.AnyLayoutMixin,
-    _auto_numeric_intrinsics.AnyLayoutMixin
+    _NumericAnyLayoutMixin
 ):
     def lerp(self, a, b):
         return self._sh._instantiate_dtype(a.__class__, f'lerp({a}, {b}, {self})')
@@ -41,16 +44,16 @@ class _MulMixin:
         self._check_mul(rhs)
         return self._sh._instantiate_dtype(result_type, f'mul({self}, {rhs})')
 
-class Float(rtsl.Float, _AnyLayoutMixin):
+class Float(rtsl.Float, _FloatAnyLayoutMixin):
     pass
 
-class Int(rtsl.Int, _AnyLayoutMixin):
+class Int(rtsl.Int, _NumericAnyLayoutMixin):
     pass
 
 class Bool(rtsl.Bool):
     pass
 
-class _RawVector(rtsl._RawVector, _MulMixin, _AnyLayoutMixin):
+class _RawVector(rtsl._RawVector, _MulMixin):
     def __init__(self, _ = None):
         element_ref = self.__class__._element_type._get_value_ref(_)
         super().__init__(
@@ -58,7 +61,7 @@ class _RawVector(rtsl._RawVector, _MulMixin, _AnyLayoutMixin):
                 if element_ref is not None else _
         )
 
-class _RawVectorF(_RawVector):
+class _RawVectorF(_RawVector, _FloatAnyLayoutMixin):
     _element_type = Float
 
     # TODO: auto-generate a mixin for the following methods:
@@ -76,7 +79,7 @@ class _RawVectorF(_RawVector):
     def reflect(self, rhs):
         return self.__class__( f'reflect({self}, {rhs})' )
     
-class _RawVectorI(_RawVector):
+class _RawVectorI(_RawVector, _NumericAnyLayoutMixin):
     _element_type = Int
 
 class Float1(_RawVectorF, rtsl.RawVector1):
@@ -127,7 +130,7 @@ class Int3(_RawVectorI, rtsl.RawVector3):
 class Int4(_RawVectorI, rtsl.RawVector4):
     _target_name = 'int4'
 
-class _RawMatrixF(_MulMixin, _AnyLayoutMixin, rtsl._RawMatrixF):
+class _RawMatrixF(_MulMixin, _FloatAnyLayoutMixin, rtsl._RawMatrixF):
     _element_type = Float
 
     @classmethod
