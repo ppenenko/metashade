@@ -18,6 +18,7 @@ Metashade Standard Library (std)
 A collection of reusable shader building blocks, analogous to C++'s std::.
 
 Subpackages:
+    color: Color spaces, grading, and spectral utilities
     procedural: Procedural patterns
     surf: Surface shading libraries (PBR, etc.)
 """

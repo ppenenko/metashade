@@ -158,6 +158,46 @@ class TestFloatIntrinsics:
         with ctx_cls(no_file=True) as sh:
             self._check(sh, sh.Float3, lambda v: v.sqrt(), 'sqrt(v)')
 
+    @ctx_cls_hgo
+    def test_abs_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float, lambda v: v.abs(), 'abs(v)')
+
+    @ctx_cls_hgo
+    def test_abs_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float3, lambda v: v.abs(), 'abs(v)')
+
+    @ctx_cls_hgo
+    def test_min_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float, lambda v: v.min(v), 'min(v, v)')
+
+    @ctx_cls_hgo
+    def test_min_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float3, lambda v: v.min(v), 'min(v, v)')
+
+    @ctx_cls_hgo
+    def test_max_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float, lambda v: v.max(v), 'max(v, v)')
+
+    @ctx_cls_hgo
+    def test_max_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float3, lambda v: v.max(v), 'max(v, v)')
+
+    @ctx_cls_hgo
+    def test_exp_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float, lambda v: v.exp(), 'exp(v)')
+
+    @ctx_cls_hgo
+    def test_exp_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float3, lambda v: v.exp(), 'exp(v)')
+
 
 class TestLerpReturnType:
     """lerp must return the type of the interpolated values, not the weight."""
