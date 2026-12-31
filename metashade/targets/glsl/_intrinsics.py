@@ -77,3 +77,33 @@ class FloatIntrinsicsMixin:
         return self._sh._instantiate_dtype(
             self.__class__, f'radians({self})'
         )
+
+    def abs(self):
+        """Absolute value."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'abs({self})'
+        )
+
+    def min(self, b):
+        """Component-wise minimum of self and b."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'min({self}, {b})'
+        )
+
+    def max(self, b):
+        """Component-wise maximum of self and b."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'max({self}, {b})'
+        )
+
+    def log(self):
+        """Natural logarithm."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'log({self})'
+        )
+
+    def exp(self):
+        """Natural exponential."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'exp({self})'
+        )
