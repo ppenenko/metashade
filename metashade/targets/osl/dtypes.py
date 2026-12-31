@@ -53,6 +53,18 @@ class _RawVector3(_intrinsics.FloatIntrinsicsMixin, rtsl.RawVector3):
             )
         return cls._element_type
 
+    def normalize(self):
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'normalize({self})'
+        )
+
+    def length(self):
+        return self._sh._instantiate_dtype(
+            self.__class__._element_type,
+            f'length({self})'
+        )
+
 class Float3(_RawVector3):
     _target_name = 'vector'
 

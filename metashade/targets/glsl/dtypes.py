@@ -12,7 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import collections.abc
 import numbers
+import metashade.targets._clike.dtypes as clike
 import metashade.targets._rtsl.dtypes as rtsl
 from . import _intrinsics
 
@@ -39,17 +41,23 @@ class _RawVectorF(_intrinsics.FloatIntrinsicsMixin, _RawVector):
     _element_type = Float
 
     def normalize(self):
-        return self.__class__( f'normalize({self})' )
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'normalize({self})'
+        )
 
     def length(self):
         return self._sh._instantiate_dtype(
             self.__class__._element_type,
             f'length({self})'
         )
-    
+
     def reflect(self, rhs):
-        return self.__class__( f'reflect({self}, {rhs})' )
-    
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'reflect({self}, {rhs})'
+        )
+
 class _RawVectorI(_RawVector):
     _element_type = Int
 
@@ -123,3 +131,69 @@ class RgbaF(rtsl.RgbaF, Float4):
             raise RuntimeError('"rgb" must be convertible to RgbF')
 
         super().__init__(_ = _, xyz = rgb, w = a)
+
+
+class _RawMatrixF(rtsl._RawMatrixF):
+    _element_type = Float
+
+    @staticmethod
+    def _format_elements(concrete_cls, elements):
+        expected = concrete_cls._dims[0] * concrete_cls._dims[1]
+        if len(elements) != expected:
+            raise ValueError(
+                f'{concrete_cls.__name__} requires {expected} elements, '
+                f'got {len(elements)}'
+            )
+        refs = []
+        for element in elements:
+            ref = Float._get_value_ref(element)
+            if ref is None:
+                raise TypeError(
+                    f'Matrix element must be convertible to Float, '
+                    f'got {type(element).__name__}'
+                )
+            refs.append(str(ref))
+        return f'{concrete_cls._target_name}({", ".join(refs)})'
+
+    @staticmethod
+    def _get_value_ref_static(concrete_cls, value):
+        parent_result = super()._get_value_ref_static(concrete_cls, value)
+        if parent_result is not None:
+            return parent_result
+        if (
+            isinstance(value, collections.abc.Sequence)
+            and not isinstance(value, str)
+        ):
+            return concrete_cls(
+                _RawMatrixF._format_elements(concrete_cls, value)
+            )
+        return None
+
+    def __init__(self, _ = None):
+        element_ref = Float._get_value_ref(_)
+        if element_ref is not None:
+            super().__init__(f'{self.__class__._target_name}({element_ref})')
+        else:
+            super().__init__(_)
+
+    def mul(self, rhs, result_type = None):
+        if rhs.__class__._dim != self._dims[1]:
+            raise ArithmeticError(
+                'The number of columns in the matrix must be equal to '
+                'the size of the vector'
+            )
+        out_type = result_type if result_type is not None else rhs.__class__
+        result = self._sh._instantiate_dtype(
+            out_type,
+            clike.ArithmeticType._format_binary_operator(self, rhs, '*')
+        )
+        result._expr_type = clike.ExprType.ARITHMETIC
+        return result
+
+
+class Float3x3(_RawMatrixF, rtsl.Float3x3):
+    _target_name = 'mat3'
+
+
+class Float4x4(_RawMatrixF, rtsl.Float4x4):
+    _target_name = 'mat4'
