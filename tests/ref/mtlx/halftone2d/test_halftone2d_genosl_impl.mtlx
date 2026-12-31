@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <implementation name="IM_halftone2d_color3_genosl" nodedef="ND_halftone2d_color3" target="genosl" file="test_halftone2d_genosl_impl.osl" function="mx_halftone2d_color3" doc="2D procedural halftone dot-grid pattern with rotation and soft edges." />
+</materialx>

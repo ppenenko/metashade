@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_four_point_gradient2d_color3" node="four_point_gradient2d" doc="Bilinear 4-corner color gradient with adjustable midpoint bias." nodegroup="procedural2d">
+    <input name="texcoord" type="vector2" doc="Input parameter texcoord" defaultgeomprop="UV0" />
+    <input name="top_left" type="color3" doc="Input parameter top_left" value="1.0, 0.4, 0.4" />
+    <input name="top_right" type="color3" doc="Input parameter top_right" value="0.2, 1.0, 0.6" />
+    <input name="bottom_left" type="color3" doc="Input parameter bottom_left" value="0.2, 0.5, 0.9" />
+    <input name="bottom_right" type="color3" doc="Input parameter bottom_right" value="0.7, 0.5, 0.6" />
+    <input name="u_center" type="float" doc="Input parameter u_center" value="0.5" />
+    <input name="v_center" type="float" doc="Input parameter v_center" value="0.5" />
+    <output name="out" type="color3" doc="Bilinear 4-corner color gradient with adjustable midpoint bias." />
+  </nodedef>
+</materialx>

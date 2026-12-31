@@ -158,6 +158,22 @@ class TestFloatIntrinsics:
         with ctx_cls(no_file=True) as sh:
             self._check(sh, sh.Float3, lambda v: v.sqrt(), 'sqrt(v)')
 
+    @ctx_cls_hgo
+    def test_smoothstep_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(
+                sh, sh.Float, lambda v: v.smoothstep(0.25, 0.75),
+                'smoothstep(0.25, 0.75, v)'
+            )
+
+    @ctx_cls_hgo
+    def test_smoothstep_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(
+                sh, sh.Float3, lambda v: v.smoothstep(0.25, 0.75),
+                'smoothstep(0.25, 0.75, v)'
+            )
+
 
 class TestLerpReturnType:
     """lerp must return the type of the interpolated values, not the weight."""

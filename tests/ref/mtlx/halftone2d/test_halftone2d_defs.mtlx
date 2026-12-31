@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_halftone2d_color3" node="halftone2d" doc="2D procedural halftone dot-grid pattern with rotation and soft edges." nodegroup="procedural2d">
+    <input name="texcoord" type="vector2" doc="Input parameter texcoord" defaultgeomprop="UV0" />
+    <input name="frequency" type="float" doc="Input parameter frequency" value="8.0" />
+    <input name="angle" type="float" doc="Input parameter angle" value="45.0" />
+    <input name="dot_radius" type="float" doc="Input parameter dot_radius" value="0.25" />
+    <input name="softness" type="float" doc="Input parameter softness" value="0.05" />
+    <input name="dot_color" type="color3" doc="Input parameter dot_color" value="0.0, 0.0, 0.0" />
+    <input name="background_color" type="color3" doc="Input parameter background_color" value="1.0, 1.0, 1.0" />
+    <output name="out" type="color3" doc="2D procedural halftone dot-grid pattern with rotation and soft edges." />
+  </nodedef>
+</materialx>

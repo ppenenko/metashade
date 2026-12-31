@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <implementation name="IM_checker2d_color3_genglsl" nodedef="ND_checker2d_color3" target="genglsl" file="test_checker2d_genglsl_impl.glsl" function="mx_checker2d_color3" doc="2D procedural checkerboard pattern alternating between two colors." />
+</materialx>

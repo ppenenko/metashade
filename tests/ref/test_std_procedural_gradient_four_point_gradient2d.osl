@@ -1,0 +1,30 @@
+struct Float2
+{
+	float x;
+	float y;
+};
+
+// Bilinear 4-corner color gradient with adjustable midpoint bias.
+// 
+// Args:
+// texcoord: 2D texture coordinates in [0, 1]
+// top_left: Color at the top-left corner (0, 1)
+// top_right: Color at the top-right corner (1, 1)
+// bottom_left: Color at the bottom-left corner (0, 0)
+// bottom_right: Color at the bottom-right corner (1, 0)
+// u_center: Horizontal midpoint bias in [0, 1] (0.5 is linear)
+// v_center: Vertical midpoint bias in [0, 1] (0.5 is linear)
+//
+color four_point_gradient2d(Float2 texcoord, color top_left, color top_right, color bottom_left, color bottom_right, float u_center, float v_center)
+{
+	float tx = pow(clamp(texcoord.x, 0.0, 1.0), pow(50.0, u_center - 0.5));
+	float ty = pow(clamp(texcoord.y, 0.0, 1.0), pow(50.0, v_center - 0.5));
+	color left = mix(bottom_left, top_left, ty);
+	color right = mix(bottom_right, top_right, ty);
+	return mix(left, right, tx);
+}
+
+shader main()
+{
+}
+

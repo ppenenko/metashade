@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <nodedef name="ND_checker2d_color3" node="checker2d" doc="2D procedural checkerboard pattern alternating between two colors." nodegroup="procedural2d">
+    <input name="texcoord" type="vector2" doc="Input parameter texcoord" defaultgeomprop="UV0" />
+    <input name="scale" type="float" doc="Input parameter scale" value="0.25" />
+    <input name="color1" type="color3" doc="Input parameter color1" value="1.0, 1.0, 0.2" />
+    <input name="color2" type="color3" doc="Input parameter color2" value="0.2, 0.2, 1.0" />
+    <output name="out" type="color3" doc="2D procedural checkerboard pattern alternating between two colors." />
+  </nodedef>
+</materialx>

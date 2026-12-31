@@ -16,7 +16,17 @@
 Procedural patterns.
 
 Submodules:
+    checker: Procedural checkerboard patterns
+    gradient: Procedural color gradients
+    halftone: Procedural halftone dot-grid patterns
     julia: Julia set fractals
+    mandelbrot: Mandelbrot set fractals
+    noisy_squares: Procedural randomized cell colors
 """
 
+from . import checker
+from . import gradient
+from . import halftone
 from . import julia
+from . import mandelbrot
+from . import noisy_squares

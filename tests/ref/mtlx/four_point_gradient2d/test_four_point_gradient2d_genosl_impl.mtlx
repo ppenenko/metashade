@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+  <implementation name="IM_four_point_gradient2d_color3_genosl" nodedef="ND_four_point_gradient2d_color3" target="genosl" file="test_four_point_gradient2d_genosl_impl.osl" function="mx_four_point_gradient2d_color3" doc="Bilinear 4-corner color gradient with adjustable midpoint bias." />
+</materialx>

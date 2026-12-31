@@ -77,3 +77,10 @@ class FloatIntrinsicsMixin:
         return self._sh._instantiate_dtype(
             self.__class__, f'radians({self})'
         )
+
+    def smoothstep(self, a, b):
+        """Hermite interpolation between edges a and b."""
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'smoothstep({a}, {b}, {self})'
+        )

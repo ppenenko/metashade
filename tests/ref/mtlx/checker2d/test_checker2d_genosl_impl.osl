@@ -1,0 +1,24 @@
+// 2D procedural checkerboard pattern alternating between two colors.
+// 
+// Args:
+// texcoord: 2D texture coordinates
+// scale: Size of each checker square in texcoord units
+// color1: Color of even checker squares
+// color2: Color of odd checker squares
+//
+color checker2d(vector2 texcoord, float scale, color color1, color color2)
+{
+	float cell_sum = floor(texcoord.x / scale) + floor(texcoord.y / scale);
+	float parity = cell_sum - (floor(cell_sum * 0.5) * 2.0);
+	if (parity < 0.5)
+	{
+		return color1;
+	}
+	return color2;
+}
+
+void mx_checker2d_color3(vector2 texcoord, float scale, color color1, color color2, output color out_)
+{
+	out_ = checker2d(texcoord, scale, color1, color2);
+}
+
