@@ -19,7 +19,7 @@ from . import _intrinsics
 class Float(_intrinsics.FloatIntrinsicsMixin, clike.Float):
     pass
 
-class Int(clike.Int):
+class Int(_intrinsics.IntIntrinsicsMixin, clike.Int):
     pass
 
 class Bool(clike.Bool):
@@ -42,6 +42,18 @@ class _RawVector3(_intrinsics.FloatIntrinsicsMixin, rtsl.RawVector3):
         super().__init__(
             f'{self.__class__._target_name}({element_ref})'
             if element_ref is not None else _
+        )
+
+    def normalize(self):
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'normalize({self})'
+        )
+
+    def length(self):
+        return self._sh._instantiate_dtype(
+            self.__class__._element_type,
+            f'length({self})'
         )
 
     @classmethod

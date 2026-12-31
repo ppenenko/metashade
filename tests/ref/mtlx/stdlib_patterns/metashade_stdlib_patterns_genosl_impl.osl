@@ -1,0 +1,285 @@
+// Antialiased step function using screen-space partial derivatives.
+//
+float _mx_metashade_aastep(float threshold, float value)
+{
+	float afwidth = length(vector2(Dx(value), Dy(value))) * 0.7071067811865476;
+	return smoothstep(threshold - afwidth, threshold + afwidth, value);
+}
+
+// A left-to-right bilinear value ramp.
+//
+void mx_metashade_ramplr_float(float valuel, float valuer, vector2 texcoord, output float out_)
+{
+	out_ = mix(valuel, valuer, clamp(texcoord.x, 0.0, 1.0));
+}
+
+// A left-to-right bilinear value ramp.
+//
+void mx_metashade_ramplr_color3(color valuel, color valuer, vector2 texcoord, output color out_)
+{
+	out_ = mix(valuel, valuer, clamp(texcoord.x, 0.0, 1.0));
+}
+
+// A left-to-right bilinear value ramp.
+//
+void mx_metashade_ramplr_color4(color4 valuel, color4 valuer, vector2 texcoord, output color4 out_)
+{
+	out_ = mix(valuel, valuer, clamp(texcoord.x, 0.0, 1.0));
+}
+
+// A left-to-right bilinear value ramp.
+//
+void mx_metashade_ramplr_vector2(vector2 valuel, vector2 valuer, vector2 texcoord, output vector2 out_)
+{
+	out_ = mix(valuel, valuer, clamp(texcoord.x, 0.0, 1.0));
+}
+
+// A left-to-right bilinear value ramp.
+//
+void mx_metashade_ramplr_vector3(vector valuel, vector valuer, vector2 texcoord, output vector out_)
+{
+	out_ = mix(valuel, valuer, clamp(texcoord.x, 0.0, 1.0));
+}
+
+// A left-to-right bilinear value ramp.
+//
+void mx_metashade_ramplr_vector4(vector4 valuel, vector4 valuer, vector2 texcoord, output vector4 out_)
+{
+	out_ = mix(valuel, valuer, clamp(texcoord.x, 0.0, 1.0));
+}
+
+// A top-to-bottom bilinear value ramp.
+//
+void mx_metashade_ramptb_float(float valuet, float valueb, vector2 texcoord, output float out_)
+{
+	out_ = mix(valueb, valuet, clamp(texcoord.y, 0.0, 1.0));
+}
+
+// A top-to-bottom bilinear value ramp.
+//
+void mx_metashade_ramptb_color3(color valuet, color valueb, vector2 texcoord, output color out_)
+{
+	out_ = mix(valueb, valuet, clamp(texcoord.y, 0.0, 1.0));
+}
+
+// A top-to-bottom bilinear value ramp.
+//
+void mx_metashade_ramptb_color4(color4 valuet, color4 valueb, vector2 texcoord, output color4 out_)
+{
+	out_ = mix(valueb, valuet, clamp(texcoord.y, 0.0, 1.0));
+}
+
+// A top-to-bottom bilinear value ramp.
+//
+void mx_metashade_ramptb_vector2(vector2 valuet, vector2 valueb, vector2 texcoord, output vector2 out_)
+{
+	out_ = mix(valueb, valuet, clamp(texcoord.y, 0.0, 1.0));
+}
+
+// A top-to-bottom bilinear value ramp.
+//
+void mx_metashade_ramptb_vector3(vector valuet, vector valueb, vector2 texcoord, output vector out_)
+{
+	out_ = mix(valueb, valuet, clamp(texcoord.y, 0.0, 1.0));
+}
+
+// A top-to-bottom bilinear value ramp.
+//
+void mx_metashade_ramptb_vector4(vector4 valuet, vector4 valueb, vector2 texcoord, output vector4 out_)
+{
+	out_ = mix(valueb, valuet, clamp(texcoord.y, 0.0, 1.0));
+}
+
+// A left-right split matte, split at a specified u value.
+//
+void mx_metashade_splitlr_float(float valuel, float valuer, float center, vector2 texcoord, output float out_)
+{
+	out_ = mix(valuel, valuer, _mx_metashade_aastep(center, texcoord.x));
+}
+
+// A left-right split matte, split at a specified u value.
+//
+void mx_metashade_splitlr_color3(color valuel, color valuer, float center, vector2 texcoord, output color out_)
+{
+	out_ = mix(valuel, valuer, _mx_metashade_aastep(center, texcoord.x));
+}
+
+// A left-right split matte, split at a specified u value.
+//
+void mx_metashade_splitlr_color4(color4 valuel, color4 valuer, float center, vector2 texcoord, output color4 out_)
+{
+	out_ = mix(valuel, valuer, _mx_metashade_aastep(center, texcoord.x));
+}
+
+// A left-right split matte, split at a specified u value.
+//
+void mx_metashade_splitlr_vector2(vector2 valuel, vector2 valuer, float center, vector2 texcoord, output vector2 out_)
+{
+	out_ = mix(valuel, valuer, _mx_metashade_aastep(center, texcoord.x));
+}
+
+// A left-right split matte, split at a specified u value.
+//
+void mx_metashade_splitlr_vector3(vector valuel, vector valuer, float center, vector2 texcoord, output vector out_)
+{
+	out_ = mix(valuel, valuer, _mx_metashade_aastep(center, texcoord.x));
+}
+
+// A left-right split matte, split at a specified u value.
+//
+void mx_metashade_splitlr_vector4(vector4 valuel, vector4 valuer, float center, vector2 texcoord, output vector4 out_)
+{
+	out_ = mix(valuel, valuer, _mx_metashade_aastep(center, texcoord.x));
+}
+
+// A top-bottom split matte, split at a specified v value.
+//
+void mx_metashade_splittb_float(float valuet, float valueb, float center, vector2 texcoord, output float out_)
+{
+	out_ = mix(valueb, valuet, _mx_metashade_aastep(center, texcoord.y));
+}
+
+// A top-bottom split matte, split at a specified v value.
+//
+void mx_metashade_splittb_color3(color valuet, color valueb, float center, vector2 texcoord, output color out_)
+{
+	out_ = mix(valueb, valuet, _mx_metashade_aastep(center, texcoord.y));
+}
+
+// A top-bottom split matte, split at a specified v value.
+//
+void mx_metashade_splittb_color4(color4 valuet, color4 valueb, float center, vector2 texcoord, output color4 out_)
+{
+	out_ = mix(valueb, valuet, _mx_metashade_aastep(center, texcoord.y));
+}
+
+// A top-bottom split matte, split at a specified v value.
+//
+void mx_metashade_splittb_vector2(vector2 valuet, vector2 valueb, float center, vector2 texcoord, output vector2 out_)
+{
+	out_ = mix(valueb, valuet, _mx_metashade_aastep(center, texcoord.y));
+}
+
+// A top-bottom split matte, split at a specified v value.
+//
+void mx_metashade_splittb_vector3(vector valuet, vector valueb, float center, vector2 texcoord, output vector out_)
+{
+	out_ = mix(valueb, valuet, _mx_metashade_aastep(center, texcoord.y));
+}
+
+// A top-bottom split matte, split at a specified v value.
+//
+void mx_metashade_splittb_vector4(vector4 valuet, vector4 valueb, float center, vector2 texcoord, output vector4 out_)
+{
+	out_ = mix(valueb, valuet, _mx_metashade_aastep(center, texcoord.y));
+}
+
+// "Fast Random Rotation Matrices" by James Arvo, Graphics Gems 3, p. 117.
+//
+vector _mx_metashade_rotate_flake(vector p, vector i)
+{
+	float theta = 6.283185307179586 * i.x;
+	float phi = 6.283185307179586 * i.y;
+	float z = i.z * 2.0;
+	float r = sqrt(z);
+	float vx = sin(phi) * r;
+	float vy = cos(phi) * r;
+	float vz = sqrt(2.0 - z);
+	float s_theta = sin(theta);
+	float c_theta = cos(theta);
+	float sx = (vx * c_theta) - (vy * s_theta);
+	float sy = (vx * s_theta) + (vy * c_theta);
+	return vector(((((vx * sx) - c_theta) * p.x) + (((vy * sx) + s_theta) * p.y)) + ((vz * sx) * p.z), ((((vx * sy) - s_theta) * p.x) + (((vy * sy) - c_theta) * p.y)) + ((vz * sy) * p.z), (((vx * vz) * p.x) + ((vy * vz) * p.y)) + ((1.0 - z) * p.z));
+}
+
+// Compute a flake probability for a given flake coverage density x.
+//
+float _mx_metashade_flake_density_to_probability(float x)
+{
+	float xx = x * x;
+	float num = (-26.19771808 * xx) + (26.39663835 * x);
+	float den = ((((85.53857017 * xx) * x) + (-102.35069432 * xx)) + (-101.42634862 * x)) + 118.45082288;
+	return num / den;
+}
+
+// 3D procedural flake pattern core shared by flake2d and flake3d.
+//
+void _mx_metashade_flake(float size, float roughness, float coverage, vector position, vector normal_, vector tangent, vector bitangent, output int id, output float rand, output float presence, output vector flakenormal)
+{
+	float probability = _mx_metashade_flake_density_to_probability(clamp(coverage, 0.0, 1.0));
+	float flake_diameter = 1.5 / sqrt(3.0);
+	vector scaled_pos = position / vector(size);
+	vector base_pos = floor(scaled_pos);
+	float flake_priority = 0.0;
+	vector flake_cell = vector(0.0);
+	for (int i = -1; i < 2; i += 1)
+	{
+		for (int j = -1; j < 2; j += 1)
+		{
+			for (int k = -1; k < 2; k += 1)
+			{
+				vector cell_pos = base_pos + vector(float(i), float(j), float(k));
+				vector pp = (scaled_pos - cell_pos) - vector(0.5);
+				if (dot(pp, pp) < ((flake_diameter * flake_diameter) * 3.0))
+				{
+					float cell_prob = (float)cellnoise(point(cell_pos));
+					if (cell_prob <= probability)
+					{
+						float priority = (float)cellnoise(point(cell_pos), 3.0);
+						if (priority >= flake_priority)
+						{
+							vector rot = (vector)cellnoise(point(cell_pos));
+							pp = _mx_metashade_rotate_flake(pp, rot);
+							if (abs(pp.x) <= flake_diameter)
+							{
+								if (abs(pp.y) <= flake_diameter)
+								{
+									if (abs(pp.z) <= flake_diameter)
+									{
+										flake_priority = priority;
+										flake_cell = cell_pos;
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if (flake_priority <= 0.0)
+	{
+		id = 0;
+		rand = 0.0;
+		presence = 0.0;
+		flakenormal = normal_;
+		return;
+	}
+	vector flake_noise = (vector)cellnoise(point(flake_cell), 2.0);
+	float xi0 = flake_noise.x;
+	float xi1 = flake_noise.y;
+	rand = flake_noise.z;
+	id = int(rand * 16777215.0);
+	presence = flake_priority;
+	float phi = 6.283185307179586 * xi0;
+	float tan_theta = ((roughness * roughness) * sqrt(xi1)) / sqrt(1.0 - xi1);
+	float sin_theta = tan_theta / sqrt(1.0 + (tan_theta * tan_theta));
+	float cos_theta = sqrt(1.0 - (sin_theta * sin_theta));
+	flakenormal = normalize((((tangent * cos(phi)) * sin_theta) + ((bitangent * sin(phi)) * sin_theta)) + (normal_ * cos_theta));
+}
+
+// 2D flake pattern generator.
+//
+void mx_metashade_flake2d(float size, float roughness, float coverage, vector2 texcoord, vector normal_, vector tangent, vector bitangent, output int id, output float rand, output float presence, output vector flakenormal)
+{
+	vector position = vector(texcoord.x, texcoord.y, 0.0);
+	_mx_metashade_flake(size, roughness, coverage, position, normal_, tangent, bitangent, id, rand, presence, flakenormal);
+}
+
+// 3D flake pattern generator.
+//
+void mx_metashade_flake3d(float size, float roughness, float coverage, vector position, vector normal_, vector tangent, vector bitangent, output int id, output float rand, output float presence, output vector flakenormal)
+{
+	_mx_metashade_flake(size, roughness, coverage, position, normal_, tangent, bitangent, id, rand, presence, flakenormal);
+}
+

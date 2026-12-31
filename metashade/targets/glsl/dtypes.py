@@ -20,7 +20,7 @@ from . import _intrinsics
 class Float(_intrinsics.FloatIntrinsicsMixin, rtsl.Float):
     pass
 
-class Int(rtsl.Int):
+class Int(_intrinsics.IntIntrinsicsMixin, rtsl.Int):
     pass
 
 class Bool(rtsl.Bool):
@@ -39,7 +39,10 @@ class _RawVectorF(_intrinsics.FloatIntrinsicsMixin, _RawVector):
     _element_type = Float
 
     def normalize(self):
-        return self.__class__( f'normalize({self})' )
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'normalize({self})'
+        )
 
     def length(self):
         return self._sh._instantiate_dtype(
@@ -48,7 +51,10 @@ class _RawVectorF(_intrinsics.FloatIntrinsicsMixin, _RawVector):
         )
     
     def reflect(self, rhs):
-        return self.__class__( f'reflect({self}, {rhs})' )
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'reflect({self}, {rhs})'
+        )
     
 class _RawVectorI(_RawVector):
     _element_type = Int

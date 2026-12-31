@@ -77,3 +77,46 @@ class FloatIntrinsicsMixin:
         return self._sh._instantiate_dtype(
             self.__class__, f'radians({self})'
         )
+
+    def abs(self):
+        """Absolute value."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'abs({self})'
+        )
+
+    def smoothstep(self, edge0, edge1):
+        """Hermite interpolation between edge0 and edge1."""
+        return self._sh._instantiate_dtype(
+            self.__class__,
+            f'smoothstep({edge0}, {edge1}, {self})'
+        )
+
+    def dfdx(self):
+        """Screen-space partial derivative with respect to x."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'Dx({self})'
+        )
+
+    def dfdy(self):
+        """Screen-space partial derivative with respect to y."""
+        return self._sh._instantiate_dtype(
+            self.__class__, f'Dy({self})'
+        )
+
+    def to_int(self):
+        """Explicit conversion to Int."""
+        return self._sh._instantiate_dtype(
+            self._sh.Int._get_dtype(),
+            f'int({self})'
+        )
+
+
+class IntIntrinsicsMixin:
+    """Mixin providing integer intrinsic methods for OSL types."""
+
+    def to_float(self):
+        """Explicit conversion to Float."""
+        return self._sh._instantiate_dtype(
+            self._sh.Float._get_dtype(),
+            f'float({self})'
+        )
