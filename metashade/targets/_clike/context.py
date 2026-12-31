@@ -242,8 +242,23 @@ class Function:
         self._param_defs = dict(param_defs)
         self._doc = doc
 
-    def __call__(self, **kwargs):
+    def __call__(self, *args, **kwargs):
         '''Generate a function call.'''
+        param_names = list(self._param_defs.keys())
+        if len(args) > len(param_names):
+            raise TypeError(
+                f"{self._name}() takes at most {len(param_names)} positional "
+                f"argument(s), but {len(args)} were given"
+            )
+
+        for param_name, arg in zip(param_names, args):
+            if param_name in kwargs:
+                raise TypeError(
+                    f"{self._name}() got multiple values for argument "
+                    f"'{param_name}'"
+                )
+            kwargs[param_name] = arg
+
         arg_list = []
 
         for param_name, param in self._param_defs.items():

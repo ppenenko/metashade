@@ -13,7 +13,7 @@
 # limitations under the License.
 
 import pytest
-from metashade.util.testing import ctx_cls_hg, HlslTestContext
+from metashade.util.testing import ctx_cls_hg, ctx_cls_hgo, HlslTestContext
 from metashade.targets._clike.context import In, Out, InOut
 
 class TestFunctions:
@@ -369,3 +369,110 @@ class TestFunctions:
                     sh.return_(sh.result)
                 else:
                     sh.out_f4Color = sh.c
+
+    @ctx_cls_hgo
+    def test_positional_args(self, ctx_cls):
+        '''Test positional, mixed positional+keyword, and default arguments.'''
+        ctx = ctx_cls()
+        with ctx as sh:
+            with sh.function('madd', sh.Float)(
+                a = sh.Float,
+                b = sh.Float,
+                c = sh.In(sh.Float, default = 1.0)
+            ):
+                sh.return_(sh.a * sh.b + sh.c)
+
+            with sh.function('scale_out', None)(
+                x = sh.Float,
+                out_val = sh.Out(sh.Float)
+            ):
+                sh.out_val = sh.x * 2.0
+
+            with sh.entry_point(ctx._entry_point_name)():
+                sh.a = sh.Float(1.0)
+                sh.b = sh.Float(2.0)
+                sh.c = sh.Float(3.0)
+
+                # All positional
+                sh.r0 = sh.madd(sh.a, sh.b, sh.c)
+                # Mixed positional and keyword
+                sh.r1 = sh.madd(sh.a, b = sh.b, c = sh.c)
+                # Mixed positional and reordered keywords
+                sh.r2 = sh.madd(sh.a, c = sh.c, b = sh.b)
+                # Positional with omitted default
+                sh.r3 = sh.madd(sh.a, sh.b)
+                # Positional with Python literals
+                sh.r4 = sh.madd(2.0, 3.0)
+                # Void function with positional Out argument
+                sh.out_v = sh.Float(0.0)
+                sh.scale_out(sh.r0, sh.out_v)
+
+    @ctx_cls_hgo
+    def test_positional_args_errors(self, ctx_cls):
+        '''Test error handling for invalid positional argument calls.'''
+        with ctx_cls(no_file = True) as sh:
+            with sh.function('add_f', sh.Float)(a = sh.Float, b = sh.Float):
+                sh.return_(sh.a + sh.b)
+
+            with sh.function('zero_f', sh.Float)():
+                sh.return_(sh.Float(0.0))
+
+            with sh.function('default_f', sh.Float)(
+                a = sh.Float,
+                b = sh.In(sh.Float, default = 1.0)
+            ):
+                sh.return_(sh.a + sh.b)
+
+            with sh.entry_point('main')():
+                sh.x = sh.Float(1.0)
+                sh.y = sh.Float(2.0)
+                sh.z = sh.Float(3.0)
+                sh.v = sh.Float3((1.0, 2.0, 3.0))
+
+                with pytest.raises(
+                    TypeError,
+                    match = r"add_f\(\) takes at most 2 positional argument\(s\), but 3 were given"
+                ):
+                    sh.add_f(sh.x, sh.y, sh.z)
+
+                with pytest.raises(
+                    TypeError,
+                    match = r"zero_f\(\) takes at most 0 positional argument\(s\), but 1 were given"
+                ):
+                    sh.zero_f(sh.x)
+
+                with pytest.raises(
+                    TypeError,
+                    match = r"add_f\(\) got multiple values for argument 'a'"
+                ):
+                    sh.add_f(sh.x, a = sh.y)
+
+                with pytest.raises(
+                    TypeError,
+                    match = r"add_f\(\) got multiple values for argument 'b'"
+                ):
+                    sh.add_f(sh.x, sh.y, b = sh.z)
+
+                with pytest.raises(
+                    RuntimeError,
+                    match = "Argument missing for parameter 'b'"
+                ):
+                    sh.add_f(sh.x)
+
+                with pytest.raises(
+                    RuntimeError,
+                    match = "Arguments without matching parameters: 'c'"
+                ):
+                    sh.add_f(sh.x, sh.y, c = sh.z)
+
+                with pytest.raises(
+                    RuntimeError,
+                    match = "Parameter 'b' type mismatch"
+                ):
+                    sh.add_f(sh.x, sh.v)
+
+                with pytest.raises(
+                    RuntimeError,
+                    match = "Parameter 'b' type mismatch"
+                ):
+                    sh.default_f(sh.x, None)
