@@ -16,69 +16,92 @@ from metashade.util.testing import ctx_cls_hg, HlslTestContext
 
 class TestIf:
     def _generate_test_uniforms(self, sh):
-        with sh.uniform_buffer(dx_register = 0, name = 'cb'):
+        with sh.uniform_buffer(
+            name = 'cb',
+            dx_register = 0,
+            vk_set = 0,
+            vk_binding = 0
+        ):
             sh.uniform('g_f4A', sh.Float4)
             sh.uniform('g_f4B', sh.Float4)
             sh.uniform('g_f4C', sh.Float4)
             sh.uniform('g_f4D', sh.Float4)
 
-    def test_if(self):
-        ctx = HlslTestContext()
+    def _generate_ps_main_decl(self, sh, ctx):
+        if isinstance(ctx, HlslTestContext):
+            with sh.ps_output('PsOut') as PsOut:
+                PsOut.SV_Target('color', sh.Float4)
+            return sh.entry_point(ctx._entry_point_name, sh.PsOut)()
+        else:
+            sh.out_f4Color = sh.stage_output(sh.Float4, location = 0)
+            return sh.entry_point(ctx._entry_point_name)()
+
+    def _assign_color(self, sh, ctx, value):
+        if isinstance(ctx, HlslTestContext):
+            sh.result.color = value
+        else:
+            sh.out_f4Color = value
+
+    def _return_ps(self, sh, ctx):
+        if isinstance(ctx, HlslTestContext):
+            sh.return_(sh.result)
+        else:
+            sh.return_()
+
+    @ctx_cls_hg
+    def test_if(self, ctx_cls):
+        ctx = ctx_cls()
         with ctx as sh:
             self._generate_test_uniforms(sh)
 
-            with sh.ps_output('PsOut') as PsOut:
-                PsOut.SV_Target('color', sh.Float4)
+            with self._generate_ps_main_decl(sh, ctx):
+                if isinstance(ctx, HlslTestContext):
+                    sh.result = sh.PsOut()
 
-            with sh.entry_point(ctx._entry_point_name, sh.PsOut)():
-                sh.result = sh.PsOut()
+                with sh.if_(sh.g_f4A.x > 0.0):
+                    self._assign_color(sh, ctx, sh.g_f4B)
+                    self._return_ps(sh, ctx)
 
-                with sh.if_(sh.g_f4A.x):
-                    sh.result.color = sh.g_f4B
-                    sh.return_(sh.result)
+                self._assign_color(sh, ctx, sh.g_f4C)
+                self._return_ps(sh, ctx)
 
-                sh.result.color = sh.g_f4C
-                sh.return_(sh.result)
-
-    def test_nested_if(self):
-        ctx = HlslTestContext()
+    @ctx_cls_hg
+    def test_nested_if(self, ctx_cls):
+        ctx = ctx_cls()
         with ctx as sh:
             self._generate_test_uniforms(sh)
 
-            with sh.ps_output('PsOut') as PsOut:
-                PsOut.SV_Target('color', sh.Float4)
+            with self._generate_ps_main_decl(sh, ctx):
+                if isinstance(ctx, HlslTestContext):
+                    sh.result = sh.PsOut()
 
-            with sh.entry_point(ctx._entry_point_name, sh.PsOut)():
-                sh.result = sh.PsOut()
+                with sh.if_(sh.g_f4A.x > 0.0):
+                    self._assign_color(sh, ctx, sh.g_f4B)
 
-                with sh.if_(sh.g_f4A.x):
-                    sh.result.color = sh.g_f4B
+                    with sh.if_(sh.g_f4A.y > 0.0):
+                        self._assign_color(sh, ctx, sh.g_f4D)
+                        self._return_ps(sh, ctx)
 
-                    with sh.if_(sh.g_f4A.y):
-                        sh.result.color = sh.g_f4D
-                        sh.return_(sh.result)
+                    self._return_ps(sh, ctx)
 
-                    sh.return_(sh.result)
+                self._assign_color(sh, ctx, sh.g_f4C)
+                self._return_ps(sh, ctx)
 
-                sh.result.color = sh.g_f4C
-                sh.return_(sh.result)
-
-    def test_if_else(self):
-        ctx = HlslTestContext()
+    @ctx_cls_hg
+    def test_if_else(self, ctx_cls):
+        ctx = ctx_cls()
         with ctx as sh:
             self._generate_test_uniforms(sh)
 
-            with sh.ps_output('PsOut') as PsOut:
-                PsOut.SV_Target('color', sh.Float4)
+            with self._generate_ps_main_decl(sh, ctx):
+                if isinstance(ctx, HlslTestContext):
+                    sh.result = sh.PsOut()
 
-            with sh.entry_point(ctx._entry_point_name, sh.PsOut)():
-                sh.result = sh.PsOut()
-
-                with sh.if_(sh.g_f4A.x):
-                    sh.result.color = sh.g_f4B
+                with sh.if_(sh.g_f4A.x > 0.0):
+                    self._assign_color(sh, ctx, sh.g_f4B)
                 with sh.else_():
-                    sh.result.color = sh.g_f4D
-                sh.return_(sh.result)
+                    self._assign_color(sh, ctx, sh.g_f4D)
+                self._return_ps(sh, ctx)
 
-                sh.result.color = sh.g_f4C
-                sh.return_(sh.result)
+                self._assign_color(sh, ctx, sh.g_f4C)
+                self._return_ps(sh, ctx)
