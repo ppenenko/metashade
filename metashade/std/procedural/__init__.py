@@ -13,10 +13,14 @@
 # limitations under the License.
 
 """
-Procedural patterns.
+Procedural patterns and math building blocks.
 
 Submodules:
+    distance: 2D and 3D distance metrics
     julia: Julia set fractals
+    shaping: Scalar shaping, easing, remapping, pulse, and waveform functions
 """
 
+from . import distance
 from . import julia
+from . import shaping

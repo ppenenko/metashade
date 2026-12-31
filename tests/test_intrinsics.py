@@ -158,6 +158,62 @@ class TestFloatIntrinsics:
         with ctx_cls(no_file=True) as sh:
             self._check(sh, sh.Float3, lambda v: v.sqrt(), 'sqrt(v)')
 
+    @ctx_cls_hgo
+    def test_abs_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float, lambda v: v.abs(), 'abs(v)')
+
+    @ctx_cls_hgo
+    def test_abs_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float3, lambda v: v.abs(), 'abs(v)')
+
+    @ctx_cls_hgo
+    def test_max_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float, lambda v: v.max(v), 'max(v, v)')
+
+    @ctx_cls_hgo
+    def test_max_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float3, lambda v: v.max(v), 'max(v, v)')
+
+    @ctx_cls_hgo
+    def test_min_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float, lambda v: v.min(v), 'min(v, v)')
+
+    @ctx_cls_hgo
+    def test_min_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float3, lambda v: v.min(v), 'min(v, v)')
+
+    @ctx_cls_hgo
+    def test_step_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float, lambda v: v.step(v), 'step(v, v)')
+
+    @ctx_cls_hgo
+    def test_step_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(sh, sh.Float3, lambda v: v.step(v), 'step(v, v)')
+
+    @ctx_cls_hgo
+    def test_smoothstep_scalar(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(
+                sh, sh.Float, lambda v: v.smoothstep(0.0, 1.0),
+                'smoothstep(0.0, 1.0, v)'
+            )
+
+    @ctx_cls_hgo
+    def test_smoothstep_vec3(self, ctx_cls):
+        with ctx_cls(no_file=True) as sh:
+            self._check(
+                sh, sh.Float3, lambda v: v.smoothstep(0.0, 1.0),
+                'smoothstep(0.0, 1.0, v)'
+            )
+
 
 class TestLerpReturnType:
     """lerp must return the type of the interpolated values, not the weight."""
